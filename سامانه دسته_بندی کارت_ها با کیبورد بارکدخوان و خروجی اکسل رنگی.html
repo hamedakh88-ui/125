@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>سامانه دسته‌بندی کارت‌ها با کیبورد بارکدخوان و خروجی اکسل رنگی</title>
+
+  <!-- فونت وزیرمتن -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- کتابخانه xlsx-js-style برای خواندن اکسل و خروجی گرفتن فایل .xlsx با رنگ‌بندی ردیف‌ها -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Vazirmatn', 'Tahoma', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Vazirmatn', Tahoma, system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+
+    /* انیمیشن نوار زمان‌بندی بسته شدن خودکار صفحه نتیجه */
+    @keyframes shrinkBar {
+      from { width: 100%; }
+      to { width: 0%; }
+    }
+    .animate-shrink {
+      animation-name: shrinkBar;
+      animation-timing-function: linear;
+      animation-fill-mode: forwards;
+    }
+
+    /* انیمیشن ورود نرم صفحه تمام‌صفحه */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.97); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .animate-pop {
+      animation: popIn 0.14s ease-out forwards;
+    }
+
+    /* انیمیشن چشمک‌زن هشدار تکراری */
+    @keyframes warnPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+    .animate-warn {
+      animation: warnPulse 0.9s ease-in-out infinite;
+    }
+
+    /* اسکرول نرم جدول اکسل */
+    .excel-table-wrap {
+      -webkit-overflow-scrolling: touch;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col pb-20">
+
+  <!-- ==================== هدر ثابت بالا ==================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-2xl mx-auto px-3.5 py-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 5v14M7 5v14M10 5v14M14 5v14M17 5v14M21 5v14" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="font-black text-sm sm:text-base text-slate-800 truncate">دسته‌بندی کارت‌ها با کیبورد بارکدخوان</h1>
+            <p id="headerFileName" class="text-[11px] text-slate-500 truncate">فایل اکسلی بارگذاری نشده</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnHeaderExport" type="button" class="hidden px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs transition shadow-xs flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
+            </svg>
+            <span class="hidden sm:inline">خروجی اکسل رنگی</span>
+            <span class="sm:hidden">اکسل</span>
+          </button>
+          <button id="btnOpenFileModal" type="button" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="مدیریت فایل اکسل">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- نوار پیشرفت زنده -->
+      <div id="headerProgressWrap" class="hidden mt-2.5 pt-2 border-t border-slate-100">
+        <div class="flex items-center justify-between text-xs font-bold mb-1">
+          <span class="text-slate-600 flex items-center gap-1.5">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-yellow-400 border border-yellow-600"></span>
+            <span id="headerProgressText">۰ / ۰ اسکن شده</span>
+          </span>
+          <span id="headerProgressPct" class="text-emerald-700 font-black">۰٪</span>
+        </div>
+        <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+          <div id="headerProgressBar" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== محتوای اصلی ==================== -->
+  <main class="flex-1 max-w-2xl w-full mx-auto px-3.5 py-4 space-y-4">
+
+    <!-- ==================== صفحه اولیه: بارگذاری فایل اکسل ==================== -->
+    <section id="setupScreen" class="space-y-4">
+      <!-- بنر ادامه کار قبلی در صورت وجود داده در localStorage -->
+      <div id="savedSessionBanner" class="hidden bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 space-y-3">
+        <div class="flex items-start gap-2.5">
+          <span class="text-xl">💾</span>
+          <div class="space-y-0.5">
+            <h2 class="font-black text-sm text-amber-950">اطلاعات جلسه قبلی ذخیره شده است</h2>
+            <p id="savedSessionInfo" class="text-xs text-amber-800 font-medium"></p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button id="btnResumeSession" type="button" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs transition shadow-xs">
+            ادامه کار قبلی 🚀
+          </button>
+          <button id="btnClearYellowsInit" type="button" class="py-2.5 px-3 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 font-bold text-xs transition">
+            پاک کردن رنگ زردها (شروع مجدد)
+          </button>
+        </div>
+      </div>
+
+      <!-- کارت آپلود فایل اکسل -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+        <div class="text-center space-y-1">
+          <h2 class="text-lg font-black text-slate-800">۱. بارگذاری فایل اکسل اعضا</h2>
+          <p class="text-xs text-slate-500 leading-relaxed">
+            فایل اکسل (<code class="bg-slate-100 px-1 rounded">.xlsx</code>, <code class="bg-slate-100 px-1 rounded">.xls</code>) یا <code class="bg-slate-100 px-1 rounded">.csv</code> را انتخاب کنید. تمام ستون‌های فایل شما حفظ می‌شود و در خروجی نهایی ردیف افراد اسکن‌شده زرد خواهد شد.
+          </p>
+        </div>
+
+        <label id="dropZone" for="fileInput" class="block border-2 border-dashed border-emerald-300 hover:border-emerald-500 bg-emerald-50/40 rounded-2xl p-6 text-center cursor-pointer transition">
+          <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+          <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 mx-auto mb-3 flex items-center justify-center">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+          </div>
+          <p class="font-black text-sm text-emerald-900">برای انتخاب فایل اکسل لمس کنید</p>
+          <p id="selectedFileLabel" class="text-xs text-slate-500 mt-1">یا فایل را بکشید و اینجا رها کنید</p>
+        </label>
+
+        <div class="flex items-center gap-3">
+          <div class="flex-1 h-px bg-slate-200"></div>
+          <span class="text-xs text-slate-400 font-medium">یا برای تست فوری برنامه</span>
+          <div class="flex-1 h-px bg-slate-200"></div>
+        </div>
+
+        <button id="btnLoadSample" type="button" class="w-full py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm transition flex items-center justify-center gap-2">
+          <span>✨ بارگذاری فایل آزمایشی (۲۰ کارت)</span>
+        </button>
+      </div>
+
+      <!-- کارت تطبیق ستون‌ها -->
+      <div id="mappingCard" class="hidden bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+        <div>
+          <h2 class="text-base font-black text-slate-800">۲. تأیید ستون‌های اکسل</h2>
+          <p id="mappingRowCount" class="text-xs text-emerald-700 font-bold mt-0.5"></p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="mapBarcode" class="block text-xs font-bold text-slate-700 mb-1">ستون بارکد / کد <span class="text-rose-500">*</span></label>
+            <select id="mapBarcode" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none"></select>
+          </div>
+          <div>
+            <label for="mapName" class="block text-xs font-bold text-slate-700 mb-1">ستون نام و نام خانوادگی</label>
+            <select id="mapName" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none"></select>
+          </div>
+          <div>
+            <label for="mapGroup" class="block text-xs font-bold text-slate-700 mb-1">ستون شماره گروه <span class="text-rose-500">*</span></label>
+            <select id="mapGroup" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none"></select>
+          </div>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button id="btnConfirmMapping" type="button" class="flex-1 py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-sm transition">
+            شروع اسکن با کیبورد 🚀
+          </button>
+          <button id="btnCancelMapping" type="button" class="hidden px-4 py-3.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-sm transition">
+            بازگشت
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== تب ۱: اسکن سریع با کیبورد بارکدخوان ==================== -->
+    <section id="tabScan" class="hidden space-y-4">
+
+      <!-- کارت اصلی ورودی کیبورد بارکدخوان -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-3.5 relative">
+        <div class="flex items-center justify-between gap-2">
+          <label for="barcodeInput" class="text-xs font-black text-slate-700 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            ورودی کیبورد بارکدخوان یا جست‌وجوی نام
+          </label>
+          <span id="autoDetectBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">
+            ثبت خودکار فعال
+          </span>
+        </div>
+
+        <!-- کادر بزرگ و ارگونومیک ورودی بارکد -->
+        <div class="relative">
+          <input
+            id="barcodeInput"
+            type="text"
+            inputmode="text"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="اینجا لمس کنید و با کیبورد بارکد اسکن کنید..."
+            class="w-full rounded-2xl border-2 border-emerald-500 bg-emerald-50/30 focus:bg-white px-4 py-4 text-base sm:text-lg font-black text-slate-900 placeholder:text-slate-400 placeholder:font-medium focus:outline-none focus:ring-4 focus:ring-emerald-500/20 transition"
+          />
+          <button id="btnClearInput" type="button" class="hidden absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-600 font-bold text-xs flex items-center justify-center">
+            ✕
+          </button>
+        </div>
+
+        <!-- لیست پیشنهاد خودکار برای جست‌وجوی نام فارسی -->
+        <div id="nameDropdown" class="hidden absolute left-4 right-4 top-[118px] bg-white rounded-2xl shadow-xl border border-slate-200 max-h-64 overflow-y-auto z-20 divide-y divide-slate-100"></div>
+
+        <!-- دکمه بررسی دستی و دکمه دانلود اکسل زردشده -->
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnManualCheck" type="button" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm transition shadow-xs">
+            بررسی کد
+          </button>
+          <button id="btnMainExport" type="button" class="py-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-sm transition shadow-xs flex items-center justify-center gap-1.5">
+            <span>📥 دانلود اکسل زردشده</span>
+          </button>
+        </div>
+
+        <!-- نوار تنظیمات سریع -->
+        <div class="pt-2.5 border-t border-slate-100 space-y-2">
+          <div class="grid grid-cols-2 gap-2">
+            <select id="selectDuration" class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="1500">بستن خودکار: ۱.۵ ثانیه</option>
+              <option value="2500" selected>بستن خودکار: ۲.۵ ثانیه</option>
+              <option value="4000">بستن خودکار: ۴ ثانیه</option>
+              <option value="0">بستن دستی (لمسی)</option>
+            </select>
+
+            <button id="btnToggleAutoDetect" type="button" class="py-2 px-2.5 rounded-xl border text-xs font-bold transition truncate">
+              ⚡ ثبت خودکار بدون Enter
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnToggleSound" type="button" class="py-2 px-2.5 rounded-xl border text-xs font-bold transition">
+              🔊 صدای بوق و ویبره
+            </button>
+            <button id="btnToggleVoice" type="button" class="py-2 px-2.5 rounded-xl border text-xs font-bold transition">
+              🗣️ اعلام صوتی گروه
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- لیست آخرین کارت‌های اسکن‌شده (۱۰ مورد آخر) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-black text-slate-700">آخرین کارت‌های اسکن‌شده</h3>
+          <span id="recentCountLabel" class="text-[11px] text-slate-400 font-bold">۰ مورد</span>
+        </div>
+        <div id="recentScansList" class="space-y-2">
+          <p class="text-center text-xs text-slate-400 py-5 font-medium">هنوز کارتی اسکن نشده است. کادر بالا را لمس کنید و اولین بارکد را اسکن نمایید.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== تب ۲: جدول زنده اکسل (با ردیف‌های زرد) ==================== -->
+    <section id="tabExcel" class="hidden space-y-3">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 space-y-3">
+        <!-- فیلترهای وضعیت -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-filter="all" class="excel-filter-btn px-3 py-1.5 rounded-xl text-xs font-black border transition">همه</button>
+          <button type="button" data-filter="scanned" class="excel-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition">🟨 زرد شده‌ها (اسکن شده)</button>
+          <button type="button" data-filter="remaining" class="excel-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition">باقیمانده‌ها</button>
+        </div>
+
+        <!-- جست‌وجو و فیلتر گروه -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input id="excelSearchInput" type="text" placeholder="جست‌وجو در نام یا بارکد..." class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          <select id="excelGroupFilter" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            <option value="">همه گروه‌ها</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] font-bold text-slate-500">
+          <span id="excelShownCount">نمایش ۰ ردیف</span>
+          <button id="btnExcelTabExport" type="button" class="text-emerald-700 hover:underline font-black">📥 دریافت فایل اکسل (.xlsx)</button>
+        </div>
+      </div>
+
+      <!-- جدول اسکرول‌شونده -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="excel-table-wrap overflow-x-auto max-h-[62vh] overflow-y-auto">
+          <table class="w-full text-right border-collapse text-xs">
+            <thead id="excelTableHead" class="bg-slate-100 text-slate-700 sticky top-0 z-10 border-b border-slate-200"></thead>
+            <tbody id="excelTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== تب ۳: آمار گروه‌ها ==================== -->
+    <section id="tabStats" class="hidden space-y-3">
+      <!-- کارت‌های خلاصه کل -->
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-xs">
+          <p class="text-[11px] font-bold text-slate-500">کل کارت‌ها</p>
+          <p id="statTotalCards" class="text-xl font-black text-slate-800 mt-0.5">۰</p>
+        </div>
+        <div class="bg-yellow-100 rounded-2xl p-3 border border-yellow-300 shadow-xs">
+          <p class="text-[11px] font-bold text-yellow-900">زرد شده</p>
+          <p id="statScannedCards" class="text-xl font-black text-yellow-950 mt-0.5">۰</p>
+        </div>
+        <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-xs">
+          <p class="text-[11px] font-bold text-slate-500">باقیمانده</p>
+          <p id="statRemainingCards" class="text-xl font-black text-slate-700 mt-0.5">۰</p>
+        </div>
+      </div>
+
+      <!-- شبکه کارت‌های هر گروه -->
+      <div id="groupStatsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+    </section>
+  </main>
+
+  <!-- ==================== نوار ناوبری ثابت پایین (۳ تب) ==================== -->
+  <nav id="bottomNav" class="hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
+    <div class="max-w-2xl mx-auto grid grid-cols-3">
+      <button type="button" data-tab="scan" class="nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-emerald-700 font-black">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 5v14M7 5v14M10 5v14M14 5v14M17 5v14M21 5v14" />
+        </svg>
+        <span class="text-[11px]">اسکن سریع</span>
+      </button>
+      <button type="button" data-tab="excel" class="nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-bold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18M9 4v16M15 4v16M4 4h16a1 1 0 011 1v14a1 1 0 01-1 1H4a1 1 0 01-1-1V5a1 1 0 011-1z" />
+        </svg>
+        <span class="text-[11px]">جدول اکسل</span>
+      </button>
+      <button type="button" data-tab="stats" class="nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-bold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+        <span class="text-[11px]">آمار گروه‌ها</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== صفحه تمام‌صفحه نمایش نتیجه گروه ==================== -->
+  <div id="resultOverlay" class="hidden fixed inset-0 z-50 flex flex-col justify-between p-5 sm:p-8 text-center select-none animate-pop">
+    <!-- بج وضعیت بالا -->
+    <div class="pt-3 flex items-center justify-center min-h-[52px]">
+      <div id="overlayStatusBadge" class="px-4 py-2 rounded-2xl font-black text-sm sm:text-base shadow-lg"></div>
+    </div>
+
+    <!-- بخش مرکزی: شماره گروه غول‌پیکر و نام فرد -->
+    <div class="my-auto space-y-4">
+      <p id="overlaySubLabel" class="text-base sm:text-lg font-bold opacity-85"></p>
+      <div id="overlayGroupTitle" class="text-6xl sm:text-8xl font-black tracking-tight leading-none drop-shadow-sm break-words"></div>
+      <div class="pt-3 space-y-2">
+        <p id="overlayPersonName" class="text-2xl sm:text-3xl font-black"></p>
+        <p id="overlayBarcode" class="inline-block px-3.5 py-1 rounded-xl bg-black/15 font-mono text-sm sm:text-base font-bold tracking-wider" dir="ltr"></p>
+      </div>
+    </div>
+
+    <!-- بخش پایینی: نوار شمارش معکوس و دکمه‌های اقدام -->
+    <div class="pb-3 space-y-3.5 max-w-md w-full mx-auto">
+      <div id="overlayTimerTrack" class="hidden w-full h-2 bg-black/20 rounded-full overflow-hidden">
+        <div id="overlayTimerBar" class="h-full bg-white rounded-full"></div>
+      </div>
+
+      <div class="flex gap-2.5">
+        <button id="btnOverlayNext" type="button" class="flex-1 py-4 px-4 rounded-2xl bg-white text-slate-900 font-black text-base shadow-lg active:scale-95 transition">
+          تأیید و کارت بعدی
+        </button>
+        <button id="btnOverlayUndo" type="button" class="py-4 px-4 rounded-2xl bg-black/25 hover:bg-black/35 text-white font-bold text-sm border border-white/25 active:scale-95 transition">
+          لغو این اسکن
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== مودال مدیریت فایل ==================== -->
+  <div id="fileModal" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h2 class="font-black text-base text-slate-800">⚙️ مدیریت فایل اکسل</h2>
+        <button id="btnCloseFileModal" type="button" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="space-y-2.5">
+        <button id="btnModalExport" type="button" class="w-full py-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-sm transition flex items-center justify-center gap-2">
+          <span>📥 دانلود فایل اکسل نهایی (با ردیف‌های زرد)</span>
+        </button>
+        <button id="btnModalUploadNew" type="button" class="w-full py-3 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-sm transition">
+          📂 آپلود فایل اکسل جدید
+        </button>
+        <button id="btnModalResetYellows" type="button" class="w-full py-3 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold text-sm transition">
+          🗑️ پاک کردن رنگ زردها (شروع مجدد)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== مودال تأیید سفارشی ==================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <h3 id="confirmTitle" class="font-black text-base text-slate-800">تأیید عملیات</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600 leading-relaxed"></p>
+      <div class="flex gap-2 pt-1">
+        <button id="btnConfirmYes" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm">بله، انجام شود</button>
+        <button id="btnConfirmNo" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-sm">انصراف</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- اعلان کوتاه (Toast) -->
+  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg max-w-[90vw] text-center"></div>
+
+  <script>
+    /*************************************************************************
+     * سامانه دسته‌بندی کارت‌ها با کیبورد بارکدخوان و خروجی اکسل رنگی (.xlsx)
+     * - خواندن و نوشتن استایل‌دار اکسل با xlsx-js-style
+     * - رنگ زرد کامل (#FFFF00) روی کل ردیف افراد اسکن‌شده در فایل اکسل خروجی
+     * - تشخیص خودکار بارکد بدون نیاز به Enter + فوکوس خودکار برای کارت بعدی
+     *************************************************************************/
+
+    // پالت ۲۴ رنگ متمایز و با کنتراست بالا برای گروه‌ها
+    const GROUP_PALETTE = [
+      { bg: '#1d4ed8', text: '#ffffff' },
+      { bg: '#047857', text: '#ffffff' },
+      { bg: '#7c3aed', text: '#ffffff' },
+      { bg: '#c2410c', text: '#ffffff' },
+      { bg: '#be185d', text: '#ffffff' },
+      { bg: '#0f766e', text: '#ffffff' },
+      { bg: '#b45309', text: '#ffffff' },
+      { bg: '#4338ca', text: '#ffffff' },
+      { bg: '#15803d', text: '#ffffff' },
+      { bg: '#a21caf', text: '#ffffff' },
+      { bg: '#0369a1', text: '#ffffff' },
+      { bg: '#334155', text: '#ffffff' },
+      { bg: '#eab308', text: '#0f172a' },
+      { bg: '#06b6d4', text: '#0f172a' },
+      { bg: '#84cc16', text: '#0f172a' },
+      { bg: '#f97316', text: '#ffffff' },
+      { bg: '#ec4899', text: '#ffffff' },
+      { bg: '#14b8a6', text: '#0f172a' },
+      { bg: '#6366f1', text: '#ffffff' },
+      { bg: '#65a30d', text: '#ffffff' },
+      { bg: '#9333ea', text: '#ffffff' },
+      { bg: '#0284c7', text: '#ffffff' },
+      { bg: '#d97706', text: '#ffffff' },
+      { bg: '#475569', text: '#ffffff' },
+    ];
+
+    const STORAGE_KEY = 'barcode_kb_yellow_excel_v1';
+
+    // وضعیت اصلی برنامه
+    const state = {
+      fileName: '',
+      sheetName: 'Sheet1',
+      rawHeaders: [],      // نام ستون‌های اصلی فایل اکسل به ترتیب دقیق
+      rawRows: [],         // آرایه‌ای از آرایه‌ها (هر ردیف تمام ستون‌های اصلی را حفظ می‌کند)
+      mapping: {
+        barcodeIdx: 0,
+        nameIdx: 1,        // -1 یعنی انتخاب نشده
+        groupIdx: 2,
+      },
+      // نقشه سریع جست‌وجو: { code -> rowIndex }
+      exactMap: new Map(),
+      noZeroMap: new Map(),
+      // وضعیت اسکن‌شده‌ها: { [rowIndex]: { time: timestamp, count: number } }
+      scanned: {},
+      // آخرین ۱۰ اسکن: [{ rowIdx, time, duplicate }]
+      recentScans: [],
+      settings: {
+        autoCloseMs: 2500,
+        autoDetect: true,
+        soundVibrate: true,
+        voice: true,
+      },
+      activeTab: 'scan',
+      excelFilter: 'all',
+      excelGroupFilter: '',
+      excelSearch: '',
+    };
+
+    // متغیرهای کمکی برای دیبانس، اورلی و صدا
+    let autoDetectTimer = null;
+    let burstTimer = null;
+    let overlayTimer = null;
+    let currentOverlayRowIdx = null;
+    let currentOverlayWasNew = false;
+    let audioCtx = null;
+
+    // ارجاع به عناصر DOM
+    const el = {
+      headerFileName: document.getElementById('headerFileName'),
+      btnHeaderExport: document.getElementById('btnHeaderExport'),
+      btnOpenFileModal: document.getElementById('btnOpenFileModal'),
+      headerProgressWrap: document.getElementById('headerProgressWrap'),
+      headerProgressText: document.getElementById('headerProgressText'),
+      headerProgressPct: document.getElementById('headerProgressPct'),
+      headerProgressBar: document.getElementById('headerProgressBar'),
+
+      setupScreen: document.getElementById('setupScreen'),
+      savedSessionBanner: document.getElementById('savedSessionBanner'),
+      savedSessionInfo: document.getElementById('savedSessionInfo'),
+      btnResumeSession: document.getElementById('btnResumeSession'),
+      btnClearYellowsInit: document.getElementById('btnClearYellowsInit'),
+      dropZone: document.getElementById('dropZone'),
+      fileInput: document.getElementById('fileInput'),
+      selectedFileLabel: document.getElementById('selectedFileLabel'),
+      btnLoadSample: document.getElementById('btnLoadSample'),
+      mappingCard: document.getElementById('mappingCard'),
+      mappingRowCount: document.getElementById('mappingRowCount'),
+      mapBarcode: document.getElementById('mapBarcode'),
+      mapName: document.getElementById('mapName'),
+      mapGroup: document.getElementById('mapGroup'),
+      btnConfirmMapping: document.getElementById('btnConfirmMapping'),
+      btnCancelMapping: document.getElementById('btnCancelMapping'),
+
+      tabScan: document.getElementById('tabScan'),
+      tabExcel: document.getElementById('tabExcel'),
+      tabStats: document.getElementById('tabStats'),
+      bottomNav: document.getElementById('bottomNav'),
+
+      barcodeInput: document.getElementById('barcodeInput'),
+      btnClearInput: document.getElementById('btnClearInput'),
+      autoDetectBadge: document.getElementById('autoDetectBadge'),
+      nameDropdown: document.getElementById('nameDropdown'),
+      btnManualCheck: document.getElementById('btnManualCheck'),
+      btnMainExport: document.getElementById('btnMainExport'),
+      selectDuration: document.getElementById('selectDuration'),
+      btnToggleAutoDetect: document.getElementById('btnToggleAutoDetect'),
+      btnToggleSound: document.getElementById('btnToggleSound'),
+      btnToggleVoice: document.getElementById('btnToggleVoice'),
+      recentCountLabel: document.getElementById('recentCountLabel'),
+      recentScansList: document.getElementById('recentScansList'),
+
+      excelSearchInput: document.getElementById('excelSearchInput'),
+      excelGroupFilter: document.getElementById('excelGroupFilter'),
+      excelShownCount: document.getElementById('excelShownCount'),
+      btnExcelTabExport: document.getElementById('btnExcelTabExport'),
+      excelTableHead: document.getElementById('excelTableHead'),
+      excelTableBody: document.getElementById('excelTableBody'),
+
+      statTotalCards: document.getElementById('statTotalCards'),
+      statScannedCards: document.getElementById('statScannedCards'),
+      statRemainingCards: document.getElementById('statRemainingCards'),
+      groupStatsGrid: document.getElementById('groupStatsGrid'),
+
+      resultOverlay: document.getElementById('resultOverlay'),
+      overlayStatusBadge: document.getElementById('overlayStatusBadge'),
+      overlaySubLabel: document.getElementById('overlaySubLabel'),
+      overlayGroupTitle: document.getElementById('overlayGroupTitle'),
+      overlayPersonName: document.getElementById('overlayPersonName'),
+      overlayBarcode: document.getElementById('overlayBarcode'),
+      overlayTimerTrack: document.getElementById('overlayTimerTrack'),
+      overlayTimerBar: document.getElementById('overlayTimerBar'),
+      btnOverlayNext: document.getElementById('btnOverlayNext'),
+      btnOverlayUndo: document.getElementById('btnOverlayUndo'),
+
+      fileModal: document.getElementById('fileModal'),
+      btnCloseFileModal: document.getElementById('btnCloseFileModal'),
+      btnModalExport: document.getElementById('btnModalExport'),
+      btnModalUploadNew: document.getElementById('btnModalUploadNew'),
+      btnModalResetYellows: document.getElementById('btnModalResetYellows'),
+
+      confirmModal: document.getElementById('confirmModal'),
+      confirmTitle: document.getElementById('confirmTitle'),
+      confirmMessage: document.getElementById('confirmMessage'),
+      btnConfirmYes: document.getElementById('btnConfirmYes'),
+      btnConfirmNo: document.getElementById('btnConfirmNo'),
+      toast: document.getElementById('toast'),
+    };
+
+    /* ==================== توابع کمکی ==================== */
+
+    function toEnglishDigits(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+        .replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    }
+
+    function toPersianDigits(num) {
+      return String(num).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    }
+
+    function normalizeBarcode(raw) {
+      return toEnglishDigits(raw).trim().replace(/\s+/g, '').toUpperCase();
+    }
+
+    function stripLeadingZeros(code) {
+      return /^\d+$/.test(code) ? (code.replace(/^0+/, '') || '0') : code;
+    }
+
+    function hasPersianLetters(str) {
+      return /[\u0600-\u06FF]/.test(String(str).replace(/[۰-۹٠-٩]/g, ''));
+    }
+
+    function formatPersianTime(ts) {
+      if (!ts) return '';
+      try {
+        return new Intl.DateTimeFormat('fa-IR', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        }).format(new Date(ts));
+      } catch (e) {
+        return new Date(ts).toLocaleTimeString();
+      }
+    }
+
+    function formatPersianDateTime(ts) {
+      if (!ts) return '';
+      try {
+        return new Intl.DateTimeFormat('fa-IR', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(new Date(ts));
+      } catch (e) {
+        return new Date(ts).toLocaleString();
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getGroupColor(groupVal) {
+      const clean = toEnglishDigits(String(groupVal || '')).trim();
+      const numMatch = clean.match(/\d+/);
+      let idx = 0;
+      if (numMatch) {
+        idx = Math.abs(parseInt(numMatch[0], 10)) % GROUP_PALETTE.length;
+      } else {
+        let hash = 0;
+        for (let i = 0; i < clean.length; i++) {
+          hash = (hash * 31 + clean.charCodeAt(i)) | 0;
+        }
+        idx = Math.abs(hash) % GROUP_PALETTE.length;
+      }
+      return GROUP_PALETTE[idx];
+    }
+
+    function getRowFields(rowIdx) {
+      const row = state.rawRows[rowIdx] || [];
+      const barcode = row[state.mapping.barcodeIdx] !== undefined ? String(row[state.mapping.barcodeIdx]).trim() : '';
+      const name = state.mapping.nameIdx >= 0 && row[state.mapping.nameIdx] !== undefined
+        ? String(row[state.mapping.nameIdx]).trim()
+        : '';
+      const group = row[state.mapping.groupIdx] !== undefined ? String(row[state.mapping.groupIdx]).trim() : 'بدون گروه';
+      return { barcode, name, group };
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.toast.classList.add('hidden'), 2800);
+    }
+
+    function showConfirm(title, message, onYes) {
+      el.confirmTitle.textContent = title;
+      el.confirmMessage.textContent = message;
+      el.confirmModal.classList.remove('hidden');
+      const cleanup = () => {
+        el.confirmModal.classList.add('hidden');
+        el.btnConfirmYes.onclick = null;
+        el.btnConfirmNo.onclick = null;
+      };
+      el.btnConfirmYes.onclick = () => { cleanup(); onYes(); };
+      el.btnConfirmNo.onclick = cleanup;
+    }
+
+    /* ==================== بازخورد صوتی، ویبره و اعلام صوتی ==================== */
+
+    function initAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playFeedback(type) {
+      if (!state.settings.soundVibrate) return;
+
+      // ویبره
+      if (navigator.vibrate) {
+        try {
+          if (type === 'match') navigator.vibrate(65);
+          else if (type === 'duplicate') navigator.vibrate([100, 60, 100]);
+          else navigator.vibrate(260);
+        } catch (e) {}
+      }
+
+      // صدای بوق با Web Audio API
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+
+        if (type === 'match') {
+          [987.77, 1318.51].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.08);
+            gain.gain.setValueAtTime(0.18, now + i * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.16);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.08);
+            osc.stop(now + i * 0.08 + 0.17);
+          });
+        } else if (type === 'duplicate') {
+          [540, 540].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.14);
+            gain.gain.setValueAtTime(0.22, now + i * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.1);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.14);
+            osc.stop(now + i * 0.14 + 0.11);
+          });
+        } else {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(165, now);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        }
+      } catch (e) {}
+    }
+
+    function speakGroup(groupVal) {
+      if (!state.settings.voice || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const txt = String(groupVal).includes('گروه') ? String(groupVal) : `گروه ${groupVal}`;
+        const utter = new SpeechSynthesisUtterance(txt);
+        utter.lang = 'fa-IR';
+        utter.rate = 1.1;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    /* ==================== ذخیره و بازیابی در localStorage ==================== */
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          fileName: state.fileName,
+          sheetName: state.sheetName,
+          rawHeaders: state.rawHeaders,
+          rawRows: state.rawRows,
+          mapping: state.mapping,
+          scanned: state.scanned,
+          recentScans: state.recentScans,
+          settings: state.settings,
+        }));
+      } catch (e) {
+        console.warn('localStorage save warning:', e);
+      }
+    }
+
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.rawRows) || parsed.rawRows.length === 0) return false;
+
+        state.fileName = parsed.fileName || 'فایل ذخیره شده';
+        state.sheetName = parsed.sheetName || 'Sheet1';
+        state.rawHeaders = parsed.rawHeaders || [];
+        state.rawRows = parsed.rawRows || [];
+        state.mapping = { ...state.mapping, ...(parsed.mapping || {}) };
+        state.scanned = parsed.scanned || {};
+        state.recentScans = parsed.recentScans || [];
+        state.settings = { ...state.settings, ...(parsed.settings || {}) };
+        buildLookupIndex();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    /* ==================== خواندن فایل اکسل و CSV ==================== */
+
+    function parseCsvWithBom(text) {
+      const clean = text.replace(/^\uFEFF/, '');
+      const lines = clean.split(/\r?\n/).filter((l) => l.trim().length > 0);
+      if (lines.length < 2) return null;
+
+      const splitLine = (line) => {
+        const res = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+            else inQuotes = !inQuotes;
+          } else if ((ch === ',' || ch === ';') && !inQuotes) {
+            res.push(cur.trim());
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        res.push(cur.trim());
+        return res;
+      };
+
+      const headers = splitLine(lines[0]);
+      const rows = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitLine(lines[i]);
+        while (cols.length < headers.length) cols.push('');
+        rows.push(cols.slice(0, headers.length));
+      }
+      return { headers, rows };
+    }
+
+    async function handleFileUpload(file) {
+      if (!file) return;
+      try {
+        const ext = file.name.split('.').pop().toLowerCase();
+        let headers = [];
+        let rows = [];
+        let sheetName = 'Sheet1';
+
+        if (ext === 'csv') {
+          const text = await file.text();
+          const parsed = parseCsvWithBom(text);
+          if (!parsed) {
+            showToast('فایل CSV خالی است یا ساختار معتبری ندارد.');
+            return;
+          }
+          headers = parsed.headers;
+          rows = parsed.rows;
+        } else {
+          if (typeof XLSX === 'undefined') {
+            showToast('کتابخانه اکسل بارگذاری نشد. لطفاً اتصال اینترنت را بررسی کنید.');
+            return;
+          }
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          sheetName = wb.SheetNames[0] || 'Sheet1';
+          const ws = wb.Sheets[sheetName];
+          const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+          // حذف ردیف‌های کاملاً خالی
+          const nonEmpty = aoa.filter((r) => Array.isArray(r) && r.some((cell) => String(cell ?? '').trim() !== ''));
+          if (nonEmpty.length < 2) {
+            showToast('فایل اکسل حداقل باید شامل یک ردیف عنوان و یک ردیف داده باشد.');
+            return;
+          }
+          headers = nonEmpty[0].map((h, i) => String(h ?? '').trim() || `ستون ${i + 1}`);
+          rows = nonEmpty.slice(1).map((r) => {
+            const arr = [];
+            for (let i = 0; i < headers.length; i++) {
+              arr.push(r[i] !== undefined && r[i] !== null ? r[i] : '');
+            }
+            return arr;
+          });
+        }
+
+        state.fileName = file.name;
+        state.sheetName = sheetName;
+        state.rawHeaders = headers;
+        state.rawRows = rows;
+        state.scanned = {};
+        state.recentScans = [];
+
+        el.selectedFileLabel.textContent = `فایل انتخاب‌شده: ${file.name}`;
+        populateMappingUI();
+        el.mappingCard.classList.remove('hidden');
+        showToast(`${toPersianDigits(rows.length)} ردیف با موفقیت خوانده شد.`);
+      } catch (err) {
+        console.error(err);
+        showToast('خطا در خواندن فایل اکسل. مطمئن شوید فایل سالم است.');
+      }
+    }
+
+    function autoDetectIdx(headers, keywords) {
+      for (const kw of keywords) {
+        const idx = headers.findIndex((h) => String(h).toLowerCase().includes(kw));
+        if (idx >= 0) return idx;
+      }
+      return -1;
+    }
+
+    function populateMappingUI() {
+      const fill = (selectEl, includeNone = false) => {
+        selectEl.innerHTML = '';
+        if (includeNone) {
+          const opt = document.createElement('option');
+          opt.value = '-1';
+          opt.textContent = '— انتخاب نشود —';
+          selectEl.appendChild(opt);
+        }
+        state.rawHeaders.forEach((h, idx) => {
+          const opt = document.createElement('option');
+          opt.value = String(idx);
+          opt.textContent = h;
+          selectEl.appendChild(opt);
+        });
+      };
+
+      fill(el.mapBarcode, false);
+      fill(el.mapName, true);
+      fill(el.mapGroup, false);
+
+      const bIdx = autoDetectIdx(state.rawHeaders, ['بارکد', 'barcode', 'کد عضویت', 'کد', 'id', 'code', 'شماره']);
+      const nIdx = autoDetectIdx(state.rawHeaders, ['نام', 'name', 'عضو', 'فامیل', 'شخص']);
+      const gIdx = autoDetectIdx(state.rawHeaders, ['گروه', 'group', 'دسته', 'تیم', 'بخش']);
+
+      el.mapBarcode.value = String(bIdx >= 0 ? bIdx : 0);
+      el.mapName.value = String(nIdx >= 0 ? nIdx : (state.rawHeaders.length > 1 ? 1 : -1));
+      el.mapGroup.value = String(gIdx >= 0 ? gIdx : Math.min(2, state.rawHeaders.length - 1));
+
+      el.mappingRowCount.textContent = `تعداد کل ردیف‌ها: ${toPersianDigits(state.rawRows.length)} کارت در ${toPersianDigits(state.rawHeaders.length)} ستون`;
+    }
+
+    function buildLookupIndex() {
+      state.exactMap.clear();
+      state.noZeroMap.clear();
+
+      state.rawRows.forEach((_, idx) => {
+        const { barcode } = getRowFields(idx);
+        const norm = normalizeBarcode(barcode);
+        if (!norm) return;
+        if (!state.exactMap.has(norm)) state.exactMap.set(norm, idx);
+        const stripped = stripLeadingZeros(norm);
+        if (!state.noZeroMap.has(stripped)) state.noZeroMap.set(stripped, idx);
+      });
+    }
+
+    function lookupBarcodeRow(rawInput) {
+      const norm = normalizeBarcode(rawInput);
+      if (!norm) return -1;
+      if (state.exactMap.has(norm)) return state.exactMap.get(norm);
+      const stripped = stripLeadingZeros(norm);
+      if (state.noZeroMap.has(stripped)) return state.noZeroMap.get(stripped);
+      return -1;
+    }
+
+    // بررسی اینکه آیا بارکد طولانی‌تری وجود دارد که با این پیشوند شروع شود
+    function hasLongerPrefixMatch(norm) {
+      for (const key of state.exactMap.keys()) {
+        if (key.length > norm.length && key.startsWith(norm)) return true;
+      }
+      return false;
+    }
+
+    // بارگذاری فایل آزمایشی ۲۰ کارتی
+    function loadSampleFile() {
+      const names = [
+        'علی محمدی', 'زهرا حسینی', 'محمد رضایی', 'فاطمه کریمی', 'حسین موسوی',
+        'مریم احمدی', 'رضا جعفری', 'سارا صادقی', 'مهدی قاسمی', 'نگار حیدری',
+        'امیر مرادی', 'نرگس اکبری', 'سعید رحیمی', 'الهام نوری', 'پویا شریفی',
+        'مهسا کاظمی', 'امیرحسین بهرامی', 'حدیث عباسی', 'سینا فرهادی', 'پریسا یوسفی'
+      ];
+      state.fileName = 'لیست_آزمایشی_۲۰_کارت.xlsx';
+      state.sheetName = 'اعضا';
+      state.rawHeaders = ['کد عضویت', 'نام و نام خانوادگی', 'شماره گروه', 'توضیحات'];
+      state.rawRows = names.map((name, i) => [
+        String(1001 + i),
+        name,
+        String((i % 5) + 1),
+        i % 4 === 0 ? 'سرگروه' : 'عضو عادی',
+      ]);
+      state.scanned = {};
+      state.recentScans = [];
+
+      el.selectedFileLabel.textContent = 'فایل آزمایشی آماده شد (کدهای 1001 تا 1020)';
+      populateMappingUI();
+      el.mappingCard.classList.remove('hidden');
+      showToast('۲۰ کارت آزمایشی بارگذاری شد. روی «شروع اسکن با کیبورد» بزنید.');
+    }
+
+    /* ==================== خروجی گرفتن فایل اکسل واقعی (.xlsx) با ردیف‌های زرد ==================== */
+
+    function exportStyledExcel() {
+      if (typeof XLSX === 'undefined') {
+        showToast('کتابخانه اکسل در دسترس نیست.');
+        return;
+      }
+      if (!state.rawRows.length) {
+        showToast('داده‌ای برای خروجی گرفتن وجود ندارد.');
+        return;
+      }
+
+      try {
+        const headers = [...state.rawHeaders, 'وضعیت اسکن', 'زمان اسکن'];
+        const totalCols = headers.length;
+
+        const thinBorder = {
+          top: { style: 'thin', color: { rgb: 'CCCCCC' } },
+          bottom: { style: 'thin', color: { rgb: 'CCCCCC' } },
+          left: { style: 'thin', color: { rgb: 'CCCCCC' } },
+          right: { style: 'thin', color: { rgb: 'CCCCCC' } },
+        };
+
+        const headerStyle = {
+          font: { name: 'Tahoma', sz: 11, bold: true, color: { rgb: '000000' } },
+          fill: { patternType: 'solid', fgColor: { rgb: 'E2E8F0' } },
+          alignment: { horizontal: 'center', vertical: 'center' },
+          border: thinBorder,
+        };
+
+        const yellowRowStyle = {
+          font: { name: 'Tahoma', sz: 11, color: { rgb: '000000' } },
+          fill: { patternType: 'solid', fgColor: { rgb: 'FFFF00' } },
+          alignment: { vertical: 'center' },
+          border: thinBorder,
+        };
+
+        const normalRowStyle = {
+          font: { name: 'Tahoma', sz: 11, color: { rgb: '000000' } },
+          fill: { patternType: 'solid', fgColor: { rgb: 'FFFFFF' } },
+          alignment: { vertical: 'center' },
+          border: thinBorder,
+        };
+
+        const wsData = [];
+        const maxLens = new Array(totalCols).fill(12);
+
+        // ردیف هدر
+        wsData.push(headers.map((h, cIdx) => {
+          const val = String(h ?? '');
+          maxLens[cIdx] = Math.max(maxLens[cIdx], val.length + 4);
+          return { v: val, t: 's', s: headerStyle };
+        }));
+
+        // ردیف‌های داده با حفظ ترتیب و تمام ستون‌های اصلی
+        state.rawRows.forEach((row, rIdx) => {
+          const scanInfo = state.scanned[rIdx];
+          const isScanned = Boolean(scanInfo);
+          const rowStyle = isScanned ? yellowRowStyle : normalRowStyle;
+
+          const cells = [];
+          for (let c = 0; c < state.rawHeaders.length; c++) {
+            const rawVal = row[c] !== undefined && row[c] !== null ? row[c] : '';
+            const strVal = String(rawVal);
+            maxLens[c] = Math.max(maxLens[c], strVal.length + 3);
+            cells.push({ v: rawVal, t: typeof rawVal === 'number' ? 'n' : 's', s: rowStyle });
+          }
+
+          const statusText = isScanned ? 'اسکن شده' : 'باقیمانده';
+          const timeText = isScanned ? formatPersianDateTime(scanInfo.time) : '';
+
+          maxLens[state.rawHeaders.length] = Math.max(maxLens[state.rawHeaders.length], statusText.length + 4);
+          maxLens[state.rawHeaders.length + 1] = Math.max(maxLens[state.rawHeaders.length + 1], timeText.length + 4);
+
+          cells.push({ v: statusText, t: 's', s: rowStyle });
+          cells.push({ v: timeText, t: 's', s: rowStyle });
+
+          wsData.push(cells);
+        });
+
+        const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+        // راست‌چین کردن شیت در اکسل
+        ws['!views'] = [{ rightToLeft: true }];
+
+        // عرض خودکار ستون‌ها (بین ۱۲ تا ۴۰ کاراکتر)
+        ws['!cols'] = maxLens.map((len) => ({ wch: Math.min(40, Math.max(12, len)) }));
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, state.sheetName || 'گزارش');
+
+        const today = new Date().toISOString().slice(0, 10);
+        const filename = `کارت‌های_دسته‌بندی_شده_${today}.xlsx`;
+        XLSX.writeFile(wb, filename);
+
+        showToast('فایل اکسل با ردیف‌های زرد دانلود شد ✅');
+      } catch (err) {
+        console.error('Excel export error:', err);
+        showToast('خطا در ساخت فایل اکسل.');
+      }
+    }
+
+    /* ==================== منطق اسکن، ثبت زرد شدن و اورلی تمام‌صفحه ==================== */
+
+    function markRowScanned(rowIdx) {
+      const now = Date.now();
+      const existing = state.scanned[rowIdx];
+      const isDuplicate = Boolean(existing);
+
+      if (isDuplicate) {
+        state.scanned[rowIdx] = { time: now, count: (existing.count || 1) + 1 };
+      } else {
+        state.scanned[rowIdx] = { time: now, count: 1 };
+      }
+
+      state.recentScans.unshift({ rowIdx, time: now, duplicate: isDuplicate });
+      if (state.recentScans.length > 10) state.recentScans.pop();
+
+      saveState();
+      updateHeaderProgress();
+      renderRecentScans();
+      if (state.activeTab === 'excel') renderExcelTable();
+      if (state.activeTab === 'stats') renderGroupStats();
+
+      const { barcode, name, group } = getRowFields(rowIdx);
+      playFeedback(isDuplicate ? 'duplicate' : 'match');
+      speakGroup(group);
+      openResultOverlay({ found: true, rowIdx, isDuplicate, barcode, name, group });
+    }
+
+    function unmarkRowScanned(rowIdx) {
+      if (!state.scanned[rowIdx]) return;
+      delete state.scanned[rowIdx];
+      state.recentScans = state.recentScans.filter((item) => item.rowIdx !== rowIdx);
+      saveState();
+      updateHeaderProgress();
+      renderRecentScans();
+      if (state.activeTab === 'excel') renderExcelTable();
+      if (state.activeTab === 'stats') renderGroupStats();
+      showToast('رنگ زرد این ردیف لغو شد.');
+    }
+
+    function processBarcodeSubmission(rawText) {
+      clearTimeout(autoDetectTimer);
+      clearTimeout(burstTimer);
+      const val = String(rawText || '').trim();
+      if (!val) return;
+
+      el.nameDropdown.classList.add('hidden');
+      el.barcodeInput.value = '';
+      el.btnClearInput.classList.add('hidden');
+
+      const rowIdx = lookupBarcodeRow(val);
+      if (rowIdx >= 0) {
+        markRowScanned(rowIdx);
+      } else {
+        playFeedback('notfound');
+        openResultOverlay({ found: false, rawCode: val });
+      }
+    }
+
+    function openResultOverlay({ found, rowIdx = null, isDuplicate = false, barcode = '', name = '', group = '', rawCode = '' }) {
+      clearTimeout(overlayTimer);
+      currentOverlayRowIdx = rowIdx;
+      currentOverlayWasNew = found && !isDuplicate;
+
+      if (found) {
+        const pal = getGroupColor(group);
+        el.resultOverlay.style.backgroundColor = pal.bg;
+        el.resultOverlay.style.color = pal.text;
+
+        if (isDuplicate) {
+          el.overlayStatusBadge.textContent = '⚠️ تکراری! این کارت قبلاً اسکن شده';
+          el.overlayStatusBadge.className = 'px-4 py-2 rounded-2xl font-black text-sm sm:text-base shadow-lg bg-amber-400 text-slate-950 border-2 border-red-600 animate-warn';
+        } else {
+          el.overlayStatusBadge.textContent = '✅ ثبت شد (ردیف زرد شد)';
+          el.overlayStatusBadge.className = 'px-4 py-2 rounded-2xl font-black text-sm sm:text-base shadow-lg bg-yellow-300 text-slate-950';
+        }
+
+        el.overlaySubLabel.textContent = 'شماره گروه';
+        const grpText = String(group).includes('گروه') ? toPersianDigits(group) : `گروه ${toPersianDigits(group)}`;
+        el.overlayGroupTitle.textContent = grpText;
+        el.overlayPersonName.textContent = name || 'بدون نام';
+        el.overlayBarcode.textContent = barcode;
+        el.btnOverlayUndo.classList.remove('hidden');
+      } else {
+        el.resultOverlay.style.backgroundColor = '#b91c1c';
+        el.resultOverlay.style.color = '#ffffff';
+        el.overlayStatusBadge.textContent = '❌ بارکد در فایل اکسل یافت نشد';
+        el.overlayStatusBadge.className = 'px-4 py-2 rounded-2xl font-black text-sm sm:text-base shadow-lg bg-black/30 text-white';
+
+        el.overlaySubLabel.textContent = 'کد خوانده‌شده از کیبورد:';
+        el.overlayGroupTitle.textContent = 'یافت نشد!';
+        el.overlayPersonName.textContent = 'این کد در ستون بارکد اکسل وجود ندارد';
+        el.overlayBarcode.textContent = rawCode;
+        el.btnOverlayUndo.classList.add('hidden');
+      }
+
+      el.resultOverlay.classList.remove('hidden');
+
+      // مدیریت بستن خودکار
+      const ms = state.settings.autoCloseMs;
+      if (ms > 0) {
+        el.overlayTimerTrack.classList.remove('hidden');
+        el.overlayTimerBar.classList.remove('animate-shrink');
+        void el.overlayTimerBar.offsetWidth;
+        el.overlayTimerBar.style.animationDuration = `${ms}ms`;
+        el.overlayTimerBar.classList.add('animate-shrink');
+        overlayTimer = setTimeout(closeResultOverlay, ms);
+      } else {
+        el.overlayTimerTrack.classList.add('hidden');
+      }
+    }
+
+    function closeResultOverlay() {
+      clearTimeout(overlayTimer);
+      el.resultOverlay.classList.add('hidden');
+      currentOverlayRowIdx = null;
+      // فوکوس خودکار روی کادر ورودی تا کیبورد بارکدخوان برای کارت بعدی آماده بماند
+      if (state.activeTab === 'scan') {
+        setTimeout(() => {
+          el.barcodeInput.focus();
+        }, 50);
+      }
+    }
+
+    /* ==================== رندر بخش‌های رابط کاربری ==================== */
+
+    function enterAppWorkspace() {
+      el.setupScreen.classList.add('hidden');
+      el.bottomNav.classList.remove('hidden');
+      el.btnHeaderExport.classList.remove('hidden');
+      el.headerProgressWrap.classList.remove('hidden');
+      el.headerFileName.textContent = state.fileName;
+
+      populateExcelGroupFilter();
+      updateHeaderProgress();
+      updateSettingsUI();
+      renderRecentScans();
+      switchTab('scan');
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      el.tabScan.classList.toggle('hidden', tabName !== 'scan');
+      el.tabExcel.classList.toggle('hidden', tabName !== 'excel');
+      el.tabStats.classList.toggle('hidden', tabName !== 'stats');
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-emerald-700 font-black'
+          : 'nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-bold';
+      });
+
+      if (tabName === 'scan') {
+        setTimeout(() => el.barcodeInput.focus(), 60);
+      } else if (tabName === 'excel') {
+        renderExcelTable();
+      } else if (tabName === 'stats') {
+        renderGroupStats();
+      }
+    }
+
+    function updateHeaderProgress() {
+      const total = state.rawRows.length;
+      const done = Object.keys(state.scanned).length;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      el.headerProgressText.textContent = `${toPersianDigits(done)} / ${toPersianDigits(total)} اسکن شده`;
+      el.headerProgressPct.textContent = `${toPersianDigits(pct)}٪`;
+      el.headerProgressBar.style.width = `${pct}%`;
+    }
+
+    function updateSettingsUI() {
+      el.selectDuration.value = String(state.settings.autoCloseMs);
+
+      const styleBtn = (btn, active) => {
+        btn.className = active
+          ? 'py-2 px-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-bold transition truncate'
+          : 'py-2 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-400 text-xs font-bold transition truncate';
+      };
+
+      styleBtn(el.btnToggleAutoDetect, state.settings.autoDetect);
+      styleBtn(el.btnToggleSound, state.settings.soundVibrate);
+      styleBtn(el.btnToggleVoice, state.settings.voice);
+
+      el.autoDetectBadge.textContent = state.settings.autoDetect ? 'ثبت خودکار فعال' : 'فقط با Enter / دکمه';
+      el.autoDetectBadge.className = state.settings.autoDetect
+        ? 'text-[11px] font-bold px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200'
+        : 'text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500 border border-slate-200';
+    }
+
+    function renderRecentScans() {
+      el.recentCountLabel.textContent = `${toPersianDigits(state.recentScans.length)} مورد آخر`;
+      if (state.recentScans.length === 0) {
+        el.recentScansList.innerHTML = `<p class="text-center text-xs text-slate-400 py-5 font-medium">هنوز کارتی اسکن نشده است. کادر بالا را لمس کنید و اولین بارکد را اسکن نمایید.</p>`;
+        return;
+      }
+
+      el.recentScansList.innerHTML = state.recentScans.map((item) => {
+        const { barcode, name, group } = getRowFields(item.rowIdx);
+        const pal = getGroupColor(group);
+        return `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-yellow-50 border border-yellow-200">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-bold text-xs text-slate-800 truncate">${escapeHtml(name || barcode)}</span>
+                ${item.duplicate ? '<span class="text-[10px] font-black bg-amber-300 text-slate-950 px-1.5 py-0.5 rounded">تکراری</span>' : ''}
+              </div>
+              <p class="text-[11px] text-slate-500 mt-0.5 font-mono" dir="ltr">${escapeHtml(barcode)} · ${formatPersianTime(item.time)}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="px-2 py-1 rounded-lg text-[11px] font-black" style="background:${pal.bg}; color:${pal.text}">گروه ${toPersianDigits(group)}</span>
+              <button type="button" data-undo-row="${item.rowIdx}" class="px-2 py-1 rounded-lg bg-white hover:bg-rose-50 border border-slate-200 text-rose-600 font-bold text-[11px] transition">لغو</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function populateExcelGroupFilter() {
+      const groups = new Set();
+      state.rawRows.forEach((_, idx) => {
+        const { group } = getRowFields(idx);
+        if (group) groups.add(group);
+      });
+      const sorted = Array.from(groups).sort((a, b) => String(a).localeCompare(String(b), 'fa', { numeric: true }));
+      el.excelGroupFilter.innerHTML = '<option value="">همه گروه‌ها</option>' +
+        sorted.map((g) => `<option value="${escapeHtml(g)}">گروه ${escapeHtml(toPersianDigits(g))}</option>`).join('');
+    }
+
+    function renderExcelTable() {
+      // بروزرسانی دکمه‌های فیلتر
+      document.querySelectorAll('.excel-filter-btn').forEach((btn) => {
+        const active = btn.dataset.filter === state.excelFilter;
+        btn.className = active
+          ? 'excel-filter-btn px-3 py-1.5 rounded-xl text-xs font-black border border-emerald-600 bg-emerald-600 text-white transition'
+          : 'excel-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition';
+      });
+
+      // هدر جدول
+      el.excelTableHead.innerHTML = `
+        <tr>
+          <th class="px-2.5 py-2.5 font-black whitespace-nowrap">وضعیت</th>
+          ${state.rawHeaders.map((h) => `<th class="px-2.5 py-2.5 font-black whitespace-nowrap">${escapeHtml(h)}</th>`).join('')}
+          <th class="px-2.5 py-2.5 font-black whitespace-nowrap text-center">عملیات</th>
+        </tr>
+      `;
+
+      const q = state.excelSearch.trim().toLowerCase();
+      const qEng = toEnglishDigits(q);
+      const filtered = [];
+
+      for (let i = 0; i < state.rawRows.length; i++) {
+        const isScanned = Boolean(state.scanned[i]);
+        if (state.excelFilter === 'scanned' && !isScanned) continue;
+        if (state.excelFilter === 'remaining' && isScanned) continue;
+
+        const { barcode, name, group } = getRowFields(i);
+        if (state.excelGroupFilter && group !== state.excelGroupFilter) continue;
+
+        if (q) {
+          const matchName = name.toLowerCase().includes(q);
+          const matchCode = normalizeBarcode(barcode).toLowerCase().includes(qEng);
+          if (!matchName && !matchCode) continue;
+        }
+        filtered.push(i);
+      }
+
+      el.excelShownCount.textContent = `نمایش ${toPersianDigits(filtered.length)} از ${toPersianDigits(state.rawRows.length)} ردیف`;
+
+      if (filtered.length === 0) {
+        el.excelTableBody.innerHTML = `<tr><td colspan="${state.rawHeaders.length + 2}" class="text-center py-8 text-slate-400 font-bold">موردی یافت نشد.</td></tr>`;
+        return;
+      }
+
+      const maxRender = 250;
+      const slice = filtered.slice(0, maxRender);
+
+      el.excelTableBody.innerHTML = slice.map((rIdx) => {
+        const isScanned = Boolean(state.scanned[rIdx]);
+        const row = state.rawRows[rIdx];
+        const rowClass = isScanned ? 'bg-yellow-200/90' : 'bg-white hover:bg-slate-50';
+        return `
+          <tr class="${rowClass} transition-colors">
+            <td class="px-2.5 py-2 whitespace-nowrap font-bold">
+              ${isScanned ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-yellow-400 text-slate-950 text-[11px] font-black">✓ زرد</span>' : '<span class="text-slate-400 text-[11px]">باقیمانده</span>'}
+            </td>
+            ${row.map((cell) => `<td class="px-2.5 py-2 whitespace-nowrap font-medium text-slate-800">${escapeHtml(cell)}</td>`).join('')}
+            <td class="px-2.5 py-2 whitespace-nowrap text-center">
+              <button type="button" data-toggle-row="${rIdx}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${isScanned ? 'bg-white border-rose-300 text-rose-700 hover:bg-rose-50' : 'bg-yellow-300 border-yellow-500 text-slate-950 hover:bg-yellow-400'}">
+                ${isScanned ? 'لغو زرد' : 'زرد کردن'}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('') + (filtered.length > maxRender
+        ? `<tr><td colspan="${state.rawHeaders.length + 2}" class="text-center py-3 text-slate-500 text-[11px] font-bold bg-slate-50">نمایش ${toPersianDigits(maxRender)} ردیف اول (برای دیدن بقیه از جست‌وجو یا فیلتر گروه استفاده کنید)</td></tr>`
+        : '');
+    }
+
+    function renderGroupStats() {
+      const total = state.rawRows.length;
+      const scannedCount = Object.keys(state.scanned).length;
+      el.statTotalCards.textContent = toPersianDigits(total);
+      el.statScannedCards.textContent = toPersianDigits(scannedCount);
+      el.statRemainingCards.textContent = toPersianDigits(total - scannedCount);
+
+      const groupMap = new Map();
+      state.rawRows.forEach((_, idx) => {
+        const { group } = getRowFields(idx);
+        if (!groupMap.has(group)) groupMap.set(group, { total: 0, scanned: 0 });
+        const g = groupMap.get(group);
+        g.total++;
+        if (state.scanned[idx]) g.scanned++;
+      });
+
+      const sorted = Array.from(groupMap.entries()).sort((a, b) =>
+        String(a[0]).localeCompare(String(b[0]), 'fa', { numeric: true })
+      );
+
+      el.groupStatsGrid.innerHTML = sorted.map(([grp, info]) => {
+        const pal = getGroupColor(grp);
+        const pct = info.total > 0 ? Math.round((info.scanned / info.total) * 100) : 0;
+        const isComplete = info.scanned === info.total && info.total > 0;
+        return `
+          <div class="bg-white rounded-2xl border ${isComplete ? 'border-emerald-400 bg-emerald-50/30' : 'border-slate-200'} p-3.5 shadow-xs space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-1 rounded-xl text-xs font-black" style="background:${pal.bg}; color:${pal.text}">گروه ${escapeHtml(toPersianDigits(grp))}</span>
+              <span class="text-xs font-black text-slate-800">${toPersianDigits(info.scanned)} / ${toPersianDigits(info.total)} <span class="text-slate-400 font-bold">(${toPersianDigits(pct)}٪)</span></span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background:${pal.bg}"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ==================== جست‌وجوی دستی نام و تشخیص خودکار کیبورد بارکد ==================== */
+
+    function showNameMatches(query) {
+      const q = query.trim().toLowerCase();
+      if (q.length < 2) {
+        el.nameDropdown.classList.add('hidden');
+        return;
+      }
+      const matches = [];
+      for (let i = 0; i < state.rawRows.length; i++) {
+        const { barcode, name, group } = getRowFields(i);
+        if (name.toLowerCase().includes(q)) {
+          matches.push({ idx: i, barcode, name, group, scanned: Boolean(state.scanned[i]) });
+          if (matches.length >= 8) break;
+        }
+      }
+
+      if (matches.length === 0) {
+        el.nameDropdown.classList.add('hidden');
+        return;
+      }
+
+      el.nameDropdown.innerHTML = matches.map((m) => `
+        <button type="button" data-pick-row="${m.idx}" class="w-full text-right px-3.5 py-2.5 hover:bg-emerald-50 flex items-center justify-between gap-2 transition ${m.scanned ? 'bg-yellow-100/70' : ''}">
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-slate-800 truncate">${escapeHtml(m.name)} ${m.scanned ? '<span class="text-[10px] font-black bg-yellow-400 text-slate-950 px-1.5 py-0.5 rounded mr-1">زرد شده</span>' : ''}</p>
+            <p class="text-xs text-slate-400 font-mono" dir="ltr">${escapeHtml(m.barcode)}</p>
+          </div>
+          <span class="text-xs font-black text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg shrink-0">گروه ${escapeHtml(toPersianDigits(m.group))}</span>
+        </button>
+      `).join('');
+
+      el.nameDropdown.classList.remove('hidden');
+    }
+
+    function handleBarcodeInputChange() {
+      const val = el.barcodeInput.value;
+      el.btnClearInput.classList.toggle('hidden', val.length === 0);
+      clearTimeout(autoDetectTimer);
+      clearTimeout(burstTimer);
+
+      if (!val.trim()) {
+        el.nameDropdown.classList.add('hidden');
+        return;
+      }
+
+      // اگر حروف فارسی تایپ شده، جست‌وجوی نام نمایش داده شود
+      if (hasPersianLetters(val)) {
+        showNameMatches(val);
+        return;
+      }
+
+      el.nameDropdown.classList.add('hidden');
+
+      if (!state.settings.autoDetect) return;
+
+      const norm = normalizeBarcode(val);
+      const matchedIdx = lookupBarcodeRow(norm);
+
+      if (matchedIdx >= 0) {
+        // اگر بارکد طولانی‌تری با این پیشوند وجود ندارد، سریع‌تر ثبت شود
+        const delay = hasLongerPrefixMatch(norm) ? 260 : 120;
+        autoDetectTimer = setTimeout(() => {
+          processBarcodeSubmission(el.barcodeInput.value);
+        }, delay);
+      } else if (norm.length >= 4) {
+        // اگر کیبورد بارکدخوان کدی را یکجا وارد کرد و ۴۰۰ میلی‌ثانیه مکث کرد، بررسی شود
+        burstTimer = setTimeout(() => {
+          if (el.barcodeInput.value.trim() === val.trim() && !hasPersianLetters(val)) {
+            processBarcodeSubmission(el.barcodeInput.value);
+          }
+        }, 420);
+      }
+    }
+
+    /* ==================== اتصال رویدادها ==================== */
+
+    // آپلود و درگ‌انددراپ فایل
+    el.fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) handleFileUpload(e.target.files[0]);
+      el.fileInput.value = '';
+    });
+
+    el.dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      el.dropZone.classList.add('border-emerald-600', 'bg-emerald-50');
+    });
+    el.dropZone.addEventListener('dragleave', () => {
+      el.dropZone.classList.remove('border-emerald-600', 'bg-emerald-50');
+    });
+    el.dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      el.dropZone.classList.remove('border-emerald-600', 'bg-emerald-50');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleFileUpload(e.dataTransfer.files[0]);
+      }
+    });
+
+    el.btnLoadSample.addEventListener('click', loadSampleFile);
+
+    el.btnConfirmMapping.addEventListener('click', () => {
+      state.mapping = {
+        barcodeIdx: parseInt(el.mapBarcode.value, 10),
+        nameIdx: parseInt(el.mapName.value, 10),
+        groupIdx: parseInt(el.mapGroup.value, 10),
+      };
+      buildLookupIndex();
+      if (state.exactMap.size === 0) {
+        showToast('هیچ بارکد معتبری در ستون انتخاب‌شده پیدا نشد.');
+        return;
+      }
+      saveState();
+      enterAppWorkspace();
+      showToast('آماده اسکن! کادر سبز را لمس کنید و با کیبورد بارکد بزنید.');
+    });
+
+    el.btnCancelMapping.addEventListener('click', () => {
+      enterAppWorkspace();
+    });
+
+    el.btnResumeSession.addEventListener('click', enterAppWorkspace);
+    el.btnClearYellowsInit.addEventListener('click', () => {
+      showConfirm(
+        'پاک کردن رنگ زردها',
+        'آیا مطمئن هستید که می‌خواهید وضعیت همه کارت‌های اسکن‌شده را پاک کنید و از صفر شروع کنید؟',
+        () => {
+          state.scanned = {};
+          state.recentScans = [];
+          saveState();
+          enterAppWorkspace();
+          showToast('همه رنگ‌های زرد پاک شدند.');
+        }
+      );
+    });
+
+    // ورودی کیبورد بارکدخوان
+    el.barcodeInput.addEventListener('input', handleBarcodeInputChange);
+    el.barcodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        initAudio();
+        processBarcodeSubmission(el.barcodeInput.value);
+      }
+    });
+    el.btnClearInput.addEventListener('click', () => {
+      el.barcodeInput.value = '';
+      el.btnClearInput.classList.add('hidden');
+      el.nameDropdown.classList.add('hidden');
+      el.barcodeInput.focus();
+    });
+    el.btnManualCheck.addEventListener('click', () => {
+      initAudio();
+      processBarcodeSubmission(el.barcodeInput.value);
+    });
+
+    el.nameDropdown.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-pick-row]');
+      if (!btn) return;
+      const idx = parseInt(btn.dataset.pickRow, 10);
+      el.nameDropdown.classList.add('hidden');
+      el.barcodeInput.value = '';
+      el.btnClearInput.classList.add('hidden');
+      initAudio();
+      markRowScanned(idx);
+    });
+
+    // لغو از لیست آخرین اسکن‌ها
+    el.recentScansList.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-undo-row]');
+      if (!btn) return;
+      unmarkRowScanned(parseInt(btn.dataset.undoRow, 10));
+    });
+
+    // تنظیمات سریع
+    el.selectDuration.addEventListener('change', (e) => {
+      state.settings.autoCloseMs = parseInt(e.target.value, 10) || 0;
+      saveState();
+    });
+    el.btnToggleAutoDetect.addEventListener('click', () => {
+      state.settings.autoDetect = !state.settings.autoDetect;
+      saveState();
+      updateSettingsUI();
+    });
+    el.btnToggleSound.addEventListener('click', () => {
+      state.settings.soundVibrate = !state.settings.soundVibrate;
+      saveState();
+      updateSettingsUI();
+    });
+    el.btnToggleVoice.addEventListener('click', () => {
+      state.settings.voice = !state.settings.voice;
+      saveState();
+      updateSettingsUI();
+    });
+
+    // دکمه‌های صفحه تمام‌صفحه نتیجه
+    el.btnOverlayNext.addEventListener('click', closeResultOverlay);
+    el.btnOverlayUndo.addEventListener('click', () => {
+      if (currentOverlayRowIdx !== null) {
+        unmarkRowScanned(currentOverlayRowIdx);
+      }
+      closeResultOverlay();
+    });
+
+    // ناوبری پایین
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // فیلترها و جدول اکسل
+    document.querySelectorAll('.excel-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.excelFilter = btn.dataset.filter;
+        renderExcelTable();
+      });
+    });
+    el.excelSearchInput.addEventListener('input', (e) => {
+      state.excelSearch = e.target.value;
+      renderExcelTable();
+    });
+    el.excelGroupFilter.addEventListener('change', (e) => {
+      state.excelGroupFilter = e.target.value;
+      renderExcelTable();
+    });
+    el.excelTableBody.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-toggle-row]');
+      if (!btn) return;
+      const idx = parseInt(btn.dataset.toggleRow, 10);
+      if (state.scanned[idx]) {
+        unmarkRowScanned(idx);
+      } else {
+        state.scanned[idx] = { time: Date.now(), count: 1 };
+        saveState();
+        updateHeaderProgress();
+        renderExcelTable();
+        showToast('ردیف زرد شد ✅');
+      }
+    });
+
+    // دکمه‌های خروجی اکسل رنگی
+    el.btnHeaderExport.addEventListener('click', exportStyledExcel);
+    el.btnMainExport.addEventListener('click', exportStyledExcel);
+    el.btnExcelTabExport.addEventListener('click', exportStyledExcel);
+    el.btnModalExport.addEventListener('click', () => {
+      el.fileModal.classList.add('hidden');
+      exportStyledExcel();
+    });
+
+    // مودال مدیریت فایل
+    el.btnOpenFileModal.addEventListener('click', () => {
+      if (state.rawRows.length === 0) {
+        showToast('ابتدا یک فایل اکسل بارگذاری کنید.');
+        return;
+      }
+      el.fileModal.classList.remove('hidden');
+    });
+    el.btnCloseFileModal.addEventListener('click', () => el.fileModal.classList.add('hidden'));
+    el.btnModalUploadNew.addEventListener('click', () => {
+      el.fileModal.classList.add('hidden');
+      el.tabScan.classList.add('hidden');
+      el.tabExcel.classList.add('hidden');
+      el.tabStats.classList.add('hidden');
+      el.bottomNav.classList.add('hidden');
+      el.setupScreen.classList.remove('hidden');
+      el.btnCancelMapping.classList.remove('hidden');
+    });
+    el.btnModalResetYellows.addEventListener('click', () => {
+      el.fileModal.classList.add('hidden');
+      showConfirm(
+        'پاک کردن همه رنگ‌های زرد',
+        'آیا مطمئن هستید که می‌خواهید رنگ زرد همه ردیف‌ها را پاک کنید؟ (فایل اکسل اصلی حفظ می‌شود)',
+        () => {
+          state.scanned = {};
+          state.recentScans = [];
+          saveState();
+          updateHeaderProgress();
+          renderRecentScans();
+          if (state.activeTab === 'excel') renderExcelTable();
+          if (state.activeTab === 'stats') renderGroupStats();
+          showToast('همه رنگ‌های زرد پاک شدند.');
+        }
+      );
+    });
+
+    // راه‌اندازی اولیه
+    window.addEventListener('DOMContentLoaded', () => {
+      if (loadSavedState()) {
+        const done = Object.keys(state.scanned).length;
+        el.savedSessionInfo.textContent = `فایل «${state.fileName}» — ${toPersianDigits(done)} از ${toPersianDigits(state.rawRows.length)} کارت زرد شده است.`;
+        el.savedSessionBanner.classList.remove('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
