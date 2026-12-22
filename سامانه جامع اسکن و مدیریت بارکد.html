@@ -1,0 +1,2912 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>بارکد یار هوشمند | سامانه جامع اسکن و مدیریت بارکد</title>
+
+  <!-- فونت فارسی Vazirmatn -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Vazirmatn', 'Tahoma', 'system-ui', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- کتابخانه‌های پردازش فایل و اسکن بارکد -->
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+
+  <style>
+    * {
+      font-family: 'Vazirmatn', Tahoma, system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.55); }
+
+    @keyframes laserScan {
+      0% { top: 14%; opacity: 0.5; }
+      50% { top: 84%; opacity: 1; }
+      100% { top: 14%; opacity: 0.5; }
+    }
+    .laser-line { animation: laserScan 2.1s ease-in-out infinite; }
+
+    @keyframes popIn {
+      0% { transform: scale(0.97); opacity: 0.65; }
+      60% { transform: scale(1.01); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .scan-pop { animation: popIn 0.32s cubic-bezier(0.16, 1, 0.3, 1); }
+
+    .code-textarea {
+      direction: ltr;
+      text-align: left;
+      tab-size: 2;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    }
+  </style>
+</head>
+
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-indigo-200 selection:text-indigo-900">
+
+  <!-- ==================== نوار بالای اصلی ==================== -->
+  <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- لوگو -->
+      <div onclick="handleLogoClick()" class="flex items-center gap-2.5 cursor-pointer select-none">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/25 shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8v8m3-8v8m4-8v8m3-8v8" />
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <h1 class="font-extrabold text-sm sm:text-lg text-slate-900 dark:text-white tracking-tight">بارکد یار هوشمند</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">اسکن سریع، ساده و همه‌کاره</p>
+        </div>
+      </div>
+
+      <!-- دکمه‌های سریع نوار بالا -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="topSaveBtn" onclick="manualSave(true)" class="hidden items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V7l-4-4z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 21v-8H7v8M7 3v5h8" />
+          </svg>
+          <span>ذخیره</span>
+          <span class="hidden md:inline text-[10px] bg-emerald-700/90 px-1.5 py-0.5 rounded-md font-mono">Ctrl+S</span>
+        </button>
+
+        <button id="topHomeBtn" onclick="goHome()" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          </svg>
+          <span class="hidden sm:inline">پروژه‌ها</span>
+        </button>
+
+        <button onclick="toggleSound()" title="صدا" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+          <svg id="soundIconOn" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          </svg>
+          <svg id="soundIconOff" class="w-5 h-5 hidden text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+          </svg>
+        </button>
+
+        <button onclick="toggleDarkMode()" title="تم شب و روز" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+          <svg id="themeIconSun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="themeIconMoon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== کانتینر اصلی ==================== -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-8 pb-24">
+
+    <!-- ==================== صفحه ۱: خانه (لیست پروژه‌ها) ==================== -->
+    <section id="viewHome" class="space-y-6">
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-bl from-indigo-600 via-indigo-700 to-violet-700 text-white p-6 sm:p-8 shadow-xl shadow-indigo-500/15">
+        <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div class="space-y-2 max-w-2xl">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-bold backdrop-blur-sm">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              حافظه دائمی • کارکرد روی گوشی و ویندوز
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-black leading-snug">کارت‌ها را اسکن کن، فایل نهایی را آماده تحویل بگیر!</h2>
+            <p class="text-indigo-100 text-sm sm:text-base leading-relaxed">
+              فایل اکسل، ورد یا CSV را بده، مشخص کن در سایت چطور نمایش داده شود و در فایل خروجی چه رنگ‌ها و ستون‌هایی اضافه شود.
+            </p>
+          </div>
+          <div class="flex flex-col sm:flex-row flex-wrap gap-3 shrink-0">
+            <button onclick="startNewProjectWizard()" class="flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-white text-indigo-700 hover:bg-indigo-50 active:scale-95 font-black text-base shadow-lg transition">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              پروژه جدید
+            </button>
+            <button onclick="createSampleProject()" class="flex items-center justify-center gap-2 px-5 py-4 rounded-2xl bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-900 font-extrabold text-sm shadow-lg transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              ساخت پروژه آزمایشی
+            </button>
+            <label class="flex items-center justify-center gap-2 px-5 py-4 rounded-2xl bg-white/15 hover:bg-white/25 active:scale-95 text-white font-bold text-sm cursor-pointer backdrop-blur-sm transition border border-white/20">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              ورود فایل پشتیبان
+              <input type="file" accept=".json" class="hidden" onchange="importProjectBackup(event)" />
+            </label>
+          </div>
+        </div>
+        <div class="absolute -left-16 -bottom-16 w-64 h-64 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+      </div>
+
+      <!-- لیست پروژه‌ها -->
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+            <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+            </svg>
+            پروژه‌های شما
+          </h3>
+          <span id="projectCountBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">۰ پروژه</span>
+        </div>
+
+        <div id="projectsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+        <div id="emptyProjectsState" class="hidden rounded-3xl border-2 border-dashed border-slate-300 dark:border-slate-700 p-10 text-center space-y-4 bg-white dark:bg-slate-900/50">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 flex items-center justify-center">
+            <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+          <div class="space-y-1">
+            <h4 class="text-lg font-bold">هنوز هیچ پروژه‌ای ندارید</h4>
+            <p class="text-sm text-slate-500 dark:text-slate-400">روی «پروژه جدید» بزنید یا با «ساخت پروژه آزمایشی» (۱۵ کارت آماده) همین الان امتحان کنید.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- راهنمای میانبرها -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-mono font-bold text-slate-700 dark:text-slate-200">Ctrl + S</span>
+          <span>ذخیره فوری تغییرات (حتی با کیبورد فارسی)</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-mono font-bold text-slate-700 dark:text-slate-200">Ctrl + M</span>
+          <span>یا ۵ ضربه سریع روی صفحه موبایل: ویرایشگر کد سیستم</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== صفحه ۲: جادوگر ۳ گامی و تنظیمات ==================== -->
+    <section id="viewWizard" class="hidden max-w-5xl mx-auto space-y-6">
+      <!-- نوار مراحل -->
+      <div id="wizardStepperBar" class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="grid grid-cols-3 gap-2 sm:gap-4">
+          <div id="wizInd1" class="flex items-center gap-2 sm:gap-3 p-2.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800">
+            <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white font-extrabold flex items-center justify-center shrink-0">۱</span>
+            <div class="leading-tight">
+              <div class="text-xs sm:text-sm font-extrabold">انتخاب فایل</div>
+              <div class="text-[10px] sm:text-xs text-slate-500 hidden sm:block">اکسل، ورد یا CSV</div>
+            </div>
+          </div>
+          <div id="wizInd2" class="flex items-center gap-2 sm:gap-3 p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800/60 opacity-60">
+            <span class="w-8 h-8 rounded-xl bg-slate-300 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-extrabold flex items-center justify-center shrink-0">۲</span>
+            <div class="leading-tight">
+              <div class="text-xs sm:text-sm font-extrabold">ستون بارکد</div>
+              <div class="text-[10px] sm:text-xs text-slate-500 hidden sm:block">کدام عدد روی کارت است؟</div>
+            </div>
+          </div>
+          <div id="wizInd3" class="flex items-center gap-2 sm:gap-3 p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800/60 opacity-60">
+            <span class="w-8 h-8 rounded-xl bg-slate-300 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-extrabold flex items-center justify-center shrink-0">۳</span>
+            <div class="leading-tight">
+              <div class="text-xs sm:text-sm font-extrabold">نمایش سایت و خروجی</div>
+              <div class="text-[10px] sm:text-xs text-slate-500 hidden sm:block">دو بخش کاملاً جداگانه</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- گام ۱: انتخاب فایل -->
+      <div id="wizStep1" class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+        <div class="text-center space-y-2">
+          <h2 class="text-xl sm:text-2xl font-black">فایل اطلاعات خود را انتخاب کنید</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">فایل اکسل (.xlsx / .xls)، جدول داخل ورد (.docx) یا فایل CSV را اینجا بیندازید یا انتخاب کنید</p>
+        </div>
+
+        <div class="max-w-md mx-auto">
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">نام پروژه (دلخواه):</label>
+          <input id="wizProjectName" type="text" placeholder="مثلاً: ثبت کارت‌های همایش" class="w-full px-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div id="dropZone" onclick="document.getElementById('sourceFileInput').click()" class="group cursor-pointer rounded-3xl border-2 border-dashed border-indigo-300 dark:border-indigo-700 hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30 p-8 sm:p-12 text-center transition space-y-4">
+          <input id="sourceFileInput" type="file" accept=".xlsx,.xls,.docx,.csv,.txt" class="hidden" onchange="handleSourceFileUpload(event)" />
+          <div class="w-20 h-20 mx-auto rounded-3xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 flex items-center justify-center group-hover:scale-105 transition">
+            <svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+          </div>
+          <div class="space-y-1">
+            <p class="text-base sm:text-lg font-extrabold">برای انتخاب فایل اینجا کلیک کنید</p>
+            <p class="text-xs sm:text-sm text-slate-500">یا فایل را بکشید و همین‌جا رها کنید</p>
+          </div>
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <span class="px-3 py-1 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-bold">Excel (.xlsx / .xls)</span>
+            <span class="px-3 py-1 rounded-xl bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-xs font-bold">Word (.docx)</span>
+            <span class="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold">CSV</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <button onclick="loadSampleDataIntoWizard()" class="w-full sm:w-auto px-5 py-3 rounded-2xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-bold text-sm transition">
+            فایل آماده ندارم — با ۱۵ کارت نمونه امتحان کن
+          </button>
+          <button onclick="goHome()" class="w-full sm:w-auto px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-sm transition">
+            انصراف
+          </button>
+        </div>
+      </div>
+
+      <!-- گام ۲: انتخاب ستون بارکد -->
+      <div id="wizStep2" class="hidden bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-black">کدام ستون شماره بارکد است؟</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">روی سرستونِ جدول زیر کلیک کنید یا از لیست انتخاب کنید.</p>
+          </div>
+          <span id="wizFileSummary" class="inline-flex items-center px-3.5 py-2 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold shrink-0"></span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div id="wizSheetSelectorWrap" class="hidden p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <label class="block text-xs font-bold text-slate-500 mb-1.5">انتخاب برگه / جدول داخل فایل:</label>
+            <select id="wizSheetSelect" onchange="changeWizardSheet()" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-sm font-bold"></select>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900">
+            <label class="block text-xs font-bold text-emerald-800 dark:text-emerald-300 mb-1.5">ستون شماره بارکد انتخاب‌شده:</label>
+            <select id="wizBarcodeColSelect" onchange="selectWizardBarcodeCol(this.value)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 text-sm font-extrabold"></select>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <div class="bg-slate-100 dark:bg-slate-800 px-4 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center justify-between">
+            <span>پیش‌نمایش فایل (روی هر ستون بزنید تا انتخاب شود)</span>
+            <span class="text-emerald-600 dark:text-emerald-400">سبز = ستون بارکد</span>
+          </div>
+          <div class="overflow-x-auto max-h-72">
+            <table id="wizPreviewTable" class="w-full text-right text-sm border-collapse"></table>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <button onclick="setWizardStep(1)" class="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 font-bold text-sm transition">مرحله قبل</button>
+          <button onclick="setWizardStep(3)" class="px-7 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-extrabold text-sm sm:text-base shadow-lg transition flex items-center gap-2">
+            ادامه (تنظیم سایت و فایل خروجی)
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== گام ۳: دو بخش کاملاً مستقل (محیط سایت + فایل خروجی) ==================== -->
+      <div id="wizStep3" class="hidden space-y-6">
+        <!-- سرصفحه گام ۳ -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 id="step3Heading" class="text-xl sm:text-2xl font-black">تنظیمات نمایش در سایت و تغییرات فایل خروجی</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+              این دو بخش کاملاً از هم جدا هستند؛ می‌توانید ظاهر سایت را برای راحتی خودتان تنظیم کنید و فایل خروجی را دقیقاً به شکل دلخواهتان بسازید.
+            </p>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <span class="px-3 py-1.5 rounded-xl bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 text-xs font-extrabold">۱. محیط سایت</span>
+            <span class="px-3 py-1.5 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">۲. فایل خروجی</span>
+          </div>
+        </div>
+
+        <!-- ========== بخش اول: تنظیمات محیط سایت ========== -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 border-2 border-sky-200 dark:border-sky-900/70 shadow-sm space-y-5">
+          <div class="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div class="w-11 h-11 rounded-2xl bg-sky-100 dark:bg-sky-950 text-sky-600 dark:text-sky-300 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-lg font-black text-sky-900 dark:text-sky-200">بخش اول: تنظیمات محیط سایت (نمایش حین اسکن)</h3>
+              <p class="text-xs text-slate-500">این تنظیمات فقط روی صفحه اسکن سایت اثر می‌گذارند و فایل خروجی را تغییر نمی‌دهند.</p>
+            </div>
+          </div>
+
+          <!-- ۱. ستون‌های نمایشی درشت روی کارت اسکن -->
+          <div class="space-y-2">
+            <label class="block text-sm font-extrabold text-slate-800 dark:text-slate-100">
+              بعد از اسکن هر کارت، کدام اطلاعات به صورت درشت روی صفحه نشان داده شوند؟
+            </label>
+            <div id="siteDisplayColsWrap" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- ۲. مرتب‌سازی و گروه‌بندی محیط سایت -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-2xl bg-sky-50/60 dark:bg-sky-950/25 border border-sky-200/70 dark:border-sky-900 space-y-3">
+              <label class="flex items-center justify-between cursor-pointer">
+                <span class="font-extrabold text-sm text-slate-800 dark:text-slate-100">مرتب‌سازی و دسته‌بندی در لیست سایت</span>
+                <input id="siteSortEnable" type="checkbox" onchange="syncSiteSettingsUI()" class="w-5 h-5 accent-sky-600 rounded cursor-pointer" />
+              </label>
+
+              <div id="siteSortOptionsWrap" class="space-y-3 pt-1">
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">مرتب‌سازی / گروه‌بندی سایت بر اساس:</label>
+                  <select id="siteSortCol" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs sm:text-sm font-bold"></select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">حالت نمایش لیست در سایت:</label>
+                  <select id="siteViewMode" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs sm:text-sm font-bold">
+                    <option value="table">نمای جدول ساده</option>
+                    <option value="grouped">نمای دسته‌بندی‌شده بر اساس گروه (کارت‌های تاشو با آمار پیشرفت)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- ۳. بازخورد صوتی، تکراری و ناشناس -->
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
+              <label class="flex items-center justify-between cursor-pointer">
+                <span class="font-extrabold text-sm text-slate-800 dark:text-slate-100">پخش صدای هوشمند هنگام اسکن</span>
+                <input id="siteSoundEnable" type="checkbox" checked class="w-5 h-5 accent-sky-600 rounded cursor-pointer" />
+              </label>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">اگر بارکد تکراری اسکن شد:</label>
+                <select id="siteDuplicateMode" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold">
+                  <option value="warn">هشدار زرد بده و دوباره ثبت نکن</option>
+                  <option value="count">تعداد اسکن را یکی اضافه کن (+۱)</option>
+                  <option value="mark">ثبت کن و علامت تکراری بزن</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">اگر بارکد در فایل پیدا نشد (ناشناس):</label>
+                <select id="siteUnknownMode" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold">
+                  <option value="warn">فقط هشدار قرمز نشان بده</option>
+                  <option value="append">خودکار به عنوان ردیف جدید اضافه کن</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========== بخش دوم: تنظیمات تغییرات فایل خروجی نهایی ========== -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 border-2 border-emerald-200 dark:border-emerald-900/70 shadow-sm space-y-5">
+          <div class="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-lg font-black text-emerald-900 dark:text-emerald-200">بخش دوم: تنظیمات تغییرات فایل خروجی نهایی</h3>
+              <p class="text-xs text-slate-500">این تنظیمات دقیقاً مشخص می‌کنند فایلی که دانلود می‌کنید چه فرمت، رنگ، ترتیب و ستون‌هایی داشته باشد.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- ۱. فرمت، ترتیب، فیلتر و چیدمان شیت‌ها -->
+            <div class="p-4 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900 space-y-3">
+              <h4 class="font-extrabold text-sm text-emerald-900 dark:text-emerald-300">فرمت، ترتیب و چیدمان فایل خروجی</h4>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">فرمت فایل خروجی:</label>
+                  <select id="expFormat" onchange="syncExportSettingsUI()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold">
+                    <option value="same">همان فرمت فایل ورودی</option>
+                    <option value="xlsx">اکسل (xlsx)</option>
+                    <option value="docx">ورد (docx)</option>
+                    <option value="csv">متنی (csv)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">کدام ردیف‌ها خروجی شوند؟</label>
+                  <select id="expRowFilter" onchange="renderExportLivePreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold">
+                    <option value="all">همه ردیف‌ها</option>
+                    <option value="scanned">فقط اسکن‌شده‌ها</option>
+                    <option value="unscanned">فقط اسکن‌نشده‌ها</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">ترتیب ردیف‌ها در فایل خروجی (مستقل از سایت):</label>
+                <select id="expSortMode" onchange="syncExportSettingsUI()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold">
+                  <option value="original">حفظ دقیق ترتیب فایل اصلی (بدون تغییر جا)</option>
+                  <option value="column">مرتب‌سازی فایل خروجی بر اساس ستون دلخواه</option>
+                </select>
+              </div>
+
+              <div id="expSortColWrap" class="hidden">
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">ستون مرتب‌سازی فایل خروجی:</label>
+                <select id="expSortCol" onchange="renderExportLivePreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold"></select>
+              </div>
+
+              <div id="expExcelSheetsWrap" class="space-y-2 pt-1 border-t border-emerald-200/60 dark:border-emerald-900">
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300">چیدمان برگه‌ها (شیت‌ها) در فایل اکسل:</label>
+                <select id="expExcelSheetMode" onchange="syncExportSettingsUI()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold">
+                  <option value="single">۱. همه ردیف‌ها در یک برگه</option>
+                  <option value="split_status">۲. دو برگه جداگانه: «اسکن‌شده‌ها» و «اسکن‌نشده‌ها»</option>
+                  <option value="split_group">۳. هر گروه در یک برگه (شیت) جداگانه</option>
+                </select>
+                <div id="expExcelGroupColWrap" class="hidden">
+                  <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">بر اساس کدام ستون برگه‌ها جدا شوند؟</label>
+                  <select id="expExcelGroupCol" onchange="renderExportLivePreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold"></select>
+                </div>
+              </div>
+            </div>
+
+            <!-- ۲. ظاهر (رنگ و ضخامت) و ستون‌های اضافه در فایل خروجی -->
+            <div class="space-y-4">
+              <!-- رنگ‌آمیزی -->
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
+                <label class="flex items-center justify-between cursor-pointer">
+                  <span class="font-extrabold text-sm">تغییر رنگ ردیف اسکن‌شده در فایل خروجی</span>
+                  <input id="expHighlightEnable" type="checkbox" checked onchange="renderExportLivePreview()" class="w-5 h-5 accent-emerald-600 rounded cursor-pointer" />
+                </label>
+
+                <div class="flex flex-wrap items-center gap-2">
+                  <div id="expColorPalette" class="flex flex-wrap items-center gap-1.5"></div>
+                  <label class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-[11px] font-bold cursor-pointer">
+                    <span>رنگ دلخواه</span>
+                    <input id="expCustomColorInput" type="color" value="#DCFCE7" oninput="pickExportColor(this.value)" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent" />
+                  </label>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <label class="flex items-center gap-2 text-xs font-bold cursor-pointer">
+                    <input id="expBoldEnable" type="checkbox" checked onchange="renderExportLivePreview()" class="w-4 h-4 accent-emerald-600 rounded" />
+                    ضخیم کردن (Bold) متن ردیف‌های اسکن‌شده
+                  </label>
+                  <label class="flex items-center gap-1.5 text-xs font-bold cursor-pointer">
+                    <input id="expDupColorEnable" type="checkbox" onchange="renderExportLivePreview()" class="w-4 h-4 accent-amber-500 rounded" />
+                    رنگ جدا برای تکراری:
+                    <input id="expDupColorInput" type="color" value="#FEF08A" oninput="renderExportLivePreview()" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent" />
+                  </label>
+                </div>
+              </div>
+
+              <!-- ستون‌های اضافه -->
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
+                <label class="flex items-center justify-between cursor-pointer">
+                  <span class="font-extrabold text-sm">ثبت وضعیت در یک ستون فایل خروجی</span>
+                  <input id="expStatusEnable" type="checkbox" checked onchange="renderExportLivePreview()" class="w-5 h-5 accent-emerald-600 rounded cursor-pointer" />
+                </label>
+
+                <div class="grid grid-cols-3 gap-2">
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-500 mb-1">نام ستون:</label>
+                    <input id="expStatusColName" type="text" value="وضعیت ثبت" oninput="renderExportLivePreview()" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-500 mb-1">متن اسکن‌شده:</label>
+                    <input id="expStatusScannedText" type="text" value="ثبت شد" oninput="renderExportLivePreview()" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-500 mb-1">متن اسکن‌نشده:</label>
+                    <input id="expStatusUnscannedText" type="text" value="ثبت نشده" placeholder="خالی" oninput="renderExportLivePreview()" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold" />
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap gap-4 pt-1">
+                  <label class="flex items-center gap-1.5 text-xs font-bold cursor-pointer">
+                    <input id="expAddTimeCol" type="checkbox" checked onchange="renderExportLivePreview()" class="w-4 h-4 accent-emerald-600 rounded" />
+                    افزودن ستون تاریخ و ساعت اسکن
+                  </label>
+                  <label class="flex items-center gap-1.5 text-xs font-bold cursor-pointer">
+                    <input id="expAddCountCol" type="checkbox" onchange="renderExportLivePreview()" class="w-4 h-4 accent-emerald-600 rounded" />
+                    افزودن ستون تعداد دفعات اسکن
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ۳. قوانین شرطی سفارشی (جمع‌شونده) -->
+          <details class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 p-4">
+            <summary class="cursor-pointer font-extrabold text-xs sm:text-sm text-indigo-600 dark:text-indigo-400 select-none flex items-center justify-between">
+              <span>قوانین پیشرفته دلخواه (اگر ستون X برابر Y بود، رنگ و مقدار دلخواه اعمال شود)</span>
+              <span id="customRulesCountBadge" class="px-2 py-0.5 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-[11px]">۰ قانون</span>
+            </summary>
+            <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700 space-y-3">
+              <div id="customRulesList" class="space-y-2.5"></div>
+              <button type="button" onclick="addCustomConditionalRule()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition">
+                + افزودن قانون شرطی جدید
+              </button>
+            </div>
+          </details>
+
+          <!-- ۴. پیش‌نمایش زنده فایل خروجی -->
+          <div class="rounded-2xl border border-emerald-200 dark:border-emerald-900 overflow-hidden">
+            <div class="bg-emerald-50 dark:bg-emerald-950/60 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-black text-emerald-800 dark:text-emerald-300">پیش‌نمایش زنده فایل خروجی نهایی (شکل تقریبی فایل دانلودی شما)</span>
+              <span id="expPreviewMeta" class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400"></span>
+            </div>
+            <div class="overflow-x-auto">
+              <table id="expPreviewTable" class="w-full text-right text-xs border-collapse"></table>
+            </div>
+          </div>
+        </div>
+
+        <!-- دکمه‌های نهایی گام ۳ -->
+        <div class="flex items-center justify-between pt-1">
+          <button id="wizStep3BackBtn" onclick="setWizardStep(2)" class="px-5 py-3.5 rounded-2xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 font-extrabold text-sm transition">
+            مرحله قبل
+          </button>
+          <button onclick="finishWizardAndSave()" class="px-8 py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-sm sm:text-base shadow-lg shadow-emerald-500/25 transition flex items-center gap-2">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+            <span id="wizFinishBtnText">ذخیره و شروع اسکن</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== صفحه ۳: فضای اصلی اسکن ==================== -->
+    <section id="viewWorkspace" class="hidden space-y-5">
+      <!-- نوار خلاصه آماری و دکمه‌ها -->
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 id="wsProjectTitle" class="text-lg sm:text-2xl font-black">نام پروژه</h2>
+              <span id="wsFileTypeBadge" class="px-2.5 py-0.5 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-black uppercase">XLSX</span>
+              <span id="wsSaveStatus" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> ذخیره شد
+              </span>
+            </div>
+            <p id="wsFileMeta" class="text-xs text-slate-500 dark:text-slate-400"></p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openExportConfirmModal()" class="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-extrabold text-xs sm:text-sm shadow-md shadow-indigo-500/20 transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+              دانلود فایل خروجی
+            </button>
+
+            <button onclick="openWorkspaceSettings()" class="flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-extrabold text-xs sm:text-sm transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              تنظیمات نمایش و خروجی
+            </button>
+
+            <button onclick="exportProjectBackup(activeProject.id)" title="خروجی پشتیبان برای انتقال بین گوشی و ویندوز" class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
+              <span class="hidden sm:inline">پشتیبان</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- آمار -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+          <div class="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-900">
+            <div class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">اسکن شده</div>
+            <div id="statScanned" class="text-2xl font-black text-emerald-700 dark:text-emerald-300 mt-0.5">۰</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <div class="text-[11px] font-bold text-slate-600 dark:text-slate-400">باقی‌مانده</div>
+            <div id="statRemaining" class="text-2xl font-black mt-0.5">۰</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-900">
+            <div class="text-[11px] font-bold text-indigo-700 dark:text-indigo-400">کل کارت‌ها</div>
+            <div id="statTotal" class="text-2xl font-black text-indigo-700 dark:text-indigo-300 mt-0.5">۰</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/70 dark:border-amber-900">
+            <div class="text-[11px] font-bold text-amber-700 dark:text-amber-400">درصد پیشرفت</div>
+            <div id="statPercent" class="text-2xl font-black text-amber-700 dark:text-amber-300 mt-0.5">۰٪</div>
+          </div>
+        </div>
+
+        <div class="w-full h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <div id="wsProgressBar" class="h-full bg-gradient-to-l from-emerald-500 to-indigo-500 rounded-full transition-all duration-500" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- ستون اسکنر + ستون لیست کارت‌ها -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- ستون راست: اسکنر دوحالته + کارت نتیجه -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800">
+              <button id="tabModeHardware" onclick="switchScanMode('hardware')" class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl font-extrabold text-xs sm:text-sm bg-white dark:bg-slate-700 text-indigo-700 dark:text-white shadow-sm transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" /></svg>
+                بارکدخوان / دستی
+              </button>
+              <button id="tabModeCamera" onclick="switchScanMode('camera')" class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl font-extrabold text-xs sm:text-sm text-slate-600 dark:text-slate-300 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                دوربین هوشمند
+              </button>
+            </div>
+
+            <!-- پنل بارکدخوان فیزیکی -->
+            <div id="panelHardware" class="space-y-4">
+              <div class="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 flex items-center gap-3">
+                <span class="relative flex h-3.5 w-3.5 shrink-0">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500"></span>
+                </span>
+                <p class="text-xs font-bold text-emerald-800 dark:text-emerald-300 leading-relaxed">
+                  بارکدخوان آماده است! بدون نیاز به کلیک روی کادر، بارکد کارت را بزنید (حتی با کیبورد فارسی).
+                </p>
+              </div>
+              <form onsubmit="handleManualBarcodeSubmit(event)" class="flex gap-2">
+                <input id="manualBarcodeInput" type="text" autocomplete="off" placeholder="شماره بارکد را اسکن یا تایپ کنید..." class="flex-1 px-4 py-3.5 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-base font-bold focus:outline-none focus:border-indigo-500 transition" />
+                <button type="submit" class="px-5 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-extrabold text-sm shadow-md transition shrink-0">ثبت</button>
+              </form>
+            </div>
+
+            <!-- پنل دوربین هوشمند -->
+            <div id="panelCamera" class="hidden space-y-3">
+              <div class="relative rounded-2xl overflow-hidden bg-slate-950 aspect-[4/3] w-full flex items-center justify-center border-2 border-slate-800">
+                <video id="cameraVideo" class="w-full h-full object-cover" autoplay playsinline muted></video>
+                <canvas id="cameraCanvas" class="hidden"></canvas>
+
+                <div id="cameraOverlay" class="hidden absolute inset-0 pointer-events-none flex items-center justify-center">
+                  <div class="relative w-[82%] h-[56%] rounded-2xl border-2 border-emerald-400/90 shadow-[0_0_0_9999px_rgba(0,0,0,0.42)]">
+                    <div class="absolute -top-1 -right-1 w-6 h-6 border-t-4 border-r-4 border-emerald-400 rounded-tr-xl"></div>
+                    <div class="absolute -top-1 -left-1 w-6 h-6 border-t-4 border-l-4 border-emerald-400 rounded-tl-xl"></div>
+                    <div class="absolute -bottom-1 -right-1 w-6 h-6 border-b-4 border-r-4 border-emerald-400 rounded-br-xl"></div>
+                    <div class="absolute -bottom-1 -left-1 w-6 h-6 border-b-4 border-l-4 border-emerald-400 rounded-bl-xl"></div>
+                    <div class="laser-line absolute left-3 right-3 h-0.5 bg-emerald-400 shadow-[0_0_12px_2px_rgba(52,211,153,0.9)] rounded-full"></div>
+                  </div>
+                  <span id="cameraEngineBadge" class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-black/60 text-emerald-300 text-[10px] font-bold backdrop-blur-sm"></span>
+                  <span id="cameraZoomBadge" class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-black/60 text-white text-[11px] font-extrabold backdrop-blur-sm">1.0x</span>
+                </div>
+
+                <div id="cameraPlaceholder" class="text-center p-5 space-y-3">
+                  <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-800 text-indigo-400 flex items-center justify-center">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                  </div>
+                  <p id="cameraStatusText" class="text-xs sm:text-sm text-slate-300 font-semibold leading-relaxed">برای اسکن دقیق با دوربین، دکمه زیر را بزنید</p>
+                  <div id="cameraHelpBox" class="hidden max-w-sm mx-auto p-3 rounded-xl bg-amber-500/15 border border-amber-400/30 text-[11px] text-amber-200 leading-relaxed text-right space-y-1.5"></div>
+                  <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    <button id="btnStartCamera" onclick="startSmartCamera()" class="px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-extrabold text-xs sm:text-sm shadow-lg transition">
+                      روشن کردن دوربین هوشمند
+                    </button>
+                    <button id="btnQuickPhotoScan" onclick="document.getElementById('photoScanInput').click()" class="hidden px-4 py-3 rounded-2xl bg-indigo-500 hover:bg-indigo-600 active:scale-95 text-white font-extrabold text-xs sm:text-sm shadow-lg transition">
+                      اسکن از عکس دوربین
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- کنترل‌های دوربین -->
+              <div id="cameraControls" class="hidden space-y-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between text-xs font-bold">
+                    <span>زوم (مخصوص فاصله دور)</span>
+                    <div class="flex gap-1">
+                      <button type="button" onclick="setCameraZoom(1)" class="px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-[11px]">1x</button>
+                      <button type="button" onclick="setCameraZoom(2)" class="px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-[11px]">2x</button>
+                      <button type="button" onclick="setCameraZoom(3.5)" class="px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-[11px]">3.5x</button>
+                      <button type="button" onclick="setCameraZoom(5)" class="px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-[11px]">5x</button>
+                    </div>
+                  </div>
+                  <input id="cameraZoomSlider" type="range" min="1" max="5" step="0.1" value="1" oninput="setCameraZoom(parseFloat(this.value))" class="w-full accent-indigo-600 cursor-pointer" />
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                  <button id="btnTorch" onclick="toggleTorch()" class="py-2.5 px-2 rounded-xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-xs font-extrabold transition">چراغ‌قوه</button>
+                  <button onclick="switchCameraDevice()" class="py-2.5 px-2 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 text-xs font-extrabold transition">تغییر دوربین</button>
+                  <button onclick="stopSmartCamera()" class="py-2.5 px-2 rounded-xl bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-xs font-extrabold transition">خاموش</button>
+                </div>
+              </div>
+
+              <label class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-400 text-slate-600 dark:text-slate-300 text-xs font-bold cursor-pointer transition">
+                <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                اسکن از عکس دوربین (مناسب فواصل خیلی دور)
+                <input id="photoScanInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="scanBarcodeFromPhoto(event)" />
+              </label>
+            </div>
+          </div>
+
+          <!-- کارت نتیجه آخرین اسکن -->
+          <div id="lastScanCard" class="rounded-3xl p-5 border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm transition-all">
+            <div class="text-center py-4 text-slate-400 space-y-1">
+              <p class="font-bold text-sm">هنوز کارتی اسکن نشده است</p>
+              <p class="text-xs">نتیجه هر اسکن اینجا با رنگ و اطلاعات درشت نشان داده می‌شود</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ستون چپ: لیست و مدیریت کارت‌ها در محیط سایت -->
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col">
+          <!-- فیلتر و جستجو -->
+          <div class="p-4 border-b border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="setTableFilter('all')" id="filterAll" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white transition">همه</button>
+                <button onclick="setTableFilter('scanned')" id="filterScanned" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">اسکن‌شده</button>
+                <button onclick="setTableFilter('unscanned')" id="filterUnscanned" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">اسکن‌نشده</button>
+                <button onclick="setTableFilter('duplicate')" id="filterDuplicate" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">تکراری</button>
+              </div>
+              <span id="wsSiteViewBadge" class="text-[11px] font-bold text-sky-600 dark:text-sky-400"></span>
+            </div>
+
+            <div class="relative">
+              <input id="tableSearchInput" type="text" oninput="renderWorkspaceList()" placeholder="جستجو در نام، بارکد، گروه، شهر و..." class="w-full pr-10 pl-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <svg class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+            </div>
+          </div>
+
+          <!-- نمای جدول ساده -->
+          <div id="wsTableViewWrap" class="overflow-x-auto max-h-[540px]">
+            <table class="w-full text-right text-xs sm:text-sm border-collapse">
+              <thead id="wsTableHead" class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-extrabold"></thead>
+              <tbody id="wsTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+            </table>
+          </div>
+
+          <!-- نمای دسته‌بندی‌شده بر اساس گروه (کارت‌های تاشو) -->
+          <div id="wsGroupedViewWrap" class="hidden p-3 sm:p-4 space-y-3 max-h-[560px] overflow-y-auto"></div>
+
+          <div class="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-slate-500 flex items-center justify-between">
+            <span>برای ثبت یا لغو دستی هر کارت، روی دکمه تیک کنار آن بزنید</span>
+            <span id="wsShowingCount"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== پنجره خلاصه و دانلود فایل خروجی ==================== -->
+  <div id="exportModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black">آماده دانلود فایل خروجی</h3>
+        <button onclick="closeExportModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
+      </div>
+
+      <div id="exportSummaryBox" class="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 space-y-2 text-xs sm:text-sm"></div>
+
+      <div class="flex flex-col gap-2.5">
+        <button onclick="executeExport()" class="w-full py-4 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-sm sm:text-base shadow-lg transition">
+          دانلود فایل خروجی نهایی
+        </button>
+        <button onclick="closeExportModal(); openWorkspaceSettings();" class="w-full py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm transition">
+          تغییر تنظیمات خروجی قبل از دانلود
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== کادر مخفی ویرایشگر کد سیستم (Ctrl+M / ۵ ضربه) ==================== -->
+  <div id="codeEditorModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-5">
+    <div class="bg-slate-900 text-slate-100 rounded-3xl w-full max-w-6xl h-[92vh] border border-slate-700 shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-4 sm:px-6 py-3.5 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-mono text-xs font-bold">Ctrl + M</span>
+          <div>
+            <h3 class="font-extrabold text-sm sm:text-base text-white">ویرایشگر زنده کدهای سیستم</h3>
+            <p class="text-[11px] text-slate-400">تمام پروژه‌ها و بارکدهای شما در IndexedDB امن هستند و با تغییر کد پاک نمی‌شوند.</p>
+          </div>
+        </div>
+        <button onclick="closeCodeEditor()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">بستن</button>
+      </div>
+
+      <div class="flex-1 p-3 bg-slate-950 overflow-hidden">
+        <textarea id="codeEditorTextarea" spellcheck="false" class="code-textarea w-full h-full bg-slate-900 text-emerald-300 text-xs sm:text-sm p-4 rounded-2xl border border-slate-800 focus:outline-none focus:border-indigo-500 resize-none leading-relaxed"></textarea>
+      </div>
+
+      <div class="px-4 sm:px-6 py-3.5 bg-slate-950 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
+        <button onclick="resetFactoryCode()" class="px-4 py-2.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-200 border border-rose-800 text-xs font-bold transition">
+          بازگشت به نسخه سالم اولیه
+        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="downloadModifiedHtml()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition">
+            دانلود فایل HTML جدید با تغییرات من
+          </button>
+          <button onclick="applyLiveCodeChanges()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-black shadow-lg transition">
+            اعمال زنده تغییرات (بدون پاک شدن پروژه‌ها)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== پنجره تاییدیه اختصاصی (بدون alert/confirm) ==================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4 text-center">
+      <h4 id="confirmModalTitle" class="text-lg font-black"></h4>
+      <p id="confirmModalMsg" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed"></p>
+      <div class="grid grid-cols-2 gap-2.5 pt-2">
+        <button id="confirmModalCancel" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 font-bold text-sm">انصراف</button>
+        <button id="confirmModalOk" class="py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm">بله، مطمئنم</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- کانتینر پیام‌های شناور -->
+  <div id="toastContainer" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    /*************************************************************************
+     * بخش ۰: ذخیره اسنپ‌شات کد اولیه و بوت کد سفارشی از IndexedDB
+     *************************************************************************/
+    const INITIAL_HTML_SNAPSHOT = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    const DB_NAME = 'BarcodeYarProDB_v2';
+    const DB_VERSION = 1;
+
+    const PRESET_COLORS = [
+      { name: 'سبز ملایم', hex: '#DCFCE7' },
+      { name: 'آبی ملایم', hex: '#DBEAFE' },
+      { name: 'زرد ملایم', hex: '#FEF9C3' },
+      { name: 'بنفش ملایم', hex: '#F3E8FF' },
+      { name: 'صورتی ملایم', hex: '#FCE7F3' }
+    ];
+
+    let db = null;
+    let projectsList = [];
+    let activeProject = null;
+    let wizardDraft = null;
+    let editingExistingSettings = false;
+    let currentView = 'home';
+    let currentScanMode = 'hardware';
+    let currentTableFilter = 'all';
+    let soundEnabled = true;
+    let lastScanUndo = null;
+    let collapsedGroups = {};
+
+    // متغیرهای دوربین
+    let cameraStream = null;
+    let cameraRunning = false;
+    let cameraDecodeTimer = null;
+    let currentCameraDeviceId = null;
+    let availableVideoDevices = [];
+    let currentZoomValue = 1;
+    let nativeZoomSupported = false;
+    let torchEnabled = false;
+    let nativeDetector = null;
+    let zxingReader = null;
+    let lastCameraCode = '';
+    let lastCameraTime = 0;
+    let scanFrameCounter = 0;
+
+    // بارکدخوان فیزیکی و ۵ ضربه موبایل
+    let hidBuffer = '';
+    let hidLastTime = 0;
+    let tapTimestamps = [];
+
+    /*************************************************************************
+     * بخش ۱: پایگاه داده IndexedDB (پروژه‌ها + کد سفارشی جداگانه)
+     *************************************************************************/
+    function initDatabase() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains('projects')) {
+            d.createObjectStore('projects', { keyPath: 'id' });
+          }
+          if (!d.objectStoreNames.contains('system')) {
+            d.createObjectStore('system', { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbGetAllProjects() {
+      return new Promise((resolve, reject) => {
+        if (!db) return resolve([]);
+        const tx = db.transaction('projects', 'readonly');
+        const req = tx.objectStore('projects').getAll();
+        req.onsuccess = () => resolve((req.result || []).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)));
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbSaveProject(proj) {
+      return new Promise((resolve, reject) => {
+        if (!db) return reject(new Error('دیتابیس آماده نیست'));
+        proj.updatedAt = Date.now();
+        const tx = db.transaction('projects', 'readwrite');
+        const req = tx.objectStore('projects').put(proj);
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbDeleteProject(id) {
+      return new Promise((resolve, reject) => {
+        if (!db) return reject(new Error('دیتابیس آماده نیست'));
+        const tx = db.transaction('projects', 'readwrite');
+        const req = tx.objectStore('projects').delete(id);
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbGetSystemKey(key) {
+      return new Promise((resolve) => {
+        if (!db) return resolve(null);
+        const tx = db.transaction('system', 'readonly');
+        const req = tx.objectStore('system').get(key);
+        req.onsuccess = () => resolve(req.result ? req.result.value : null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    function dbSetSystemKey(key, value) {
+      return new Promise((resolve, reject) => {
+        if (!db) return reject(new Error('دیتابیس آماده نیست'));
+        const tx = db.transaction('system', 'readwrite');
+        const req = tx.objectStore('system').put({ key, value });
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbDeleteSystemKey(key) {
+      return new Promise((resolve) => {
+        if (!db) return resolve(true);
+        const tx = db.transaction('system', 'readwrite');
+        const req = tx.objectStore('system').delete(key);
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => resolve(true);
+      });
+    }
+
+    /*************************************************************************
+     * بخش ۲: ابزارهای کمکی (اعداد فارسی، صدا، پیام، تاییدیه)
+     *************************************************************************/
+    function toEnglishDigits(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+        .replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    }
+
+    function toPersianDigits(num) {
+      return String(num).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    }
+
+    function normalizeBarcode(val) {
+      return toEnglishDigits(val)
+        .replace(/[\r\n\t\u200B-\u200D\uFEFF]/g, '')
+        .trim()
+        .toUpperCase();
+    }
+
+    function getPersianDateTime() {
+      try {
+        return new Intl.DateTimeFormat('fa-IR', {
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', second: '2-digit'
+        }).format(new Date());
+      } catch (e) {
+        return new Date().toLocaleString();
+      }
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text === null || text === undefined ? '' : String(text);
+      return div.innerHTML;
+    }
+
+    let audioCtx = null;
+    function playBeep(type) {
+      const siteSound = activeProject ? activeProject.siteSettings.soundEnable : true;
+      if (!soundEnabled || !siteSound) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'success') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.setValueAtTime(1320, now + 0.08);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.23);
+        } else if (type === 'duplicate') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.setValueAtTime(410, now + 0.12);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now);
+          osc.stop(now + 0.29);
+        } else {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(210, now);
+          osc.frequency.linearRampToValueAtTime(140, now + 0.24);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        }
+      } catch (e) {}
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-500 text-white',
+        info: 'bg-slate-800 dark:bg-slate-700 text-white'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg font-bold text-xs sm:text-sm transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function showConfirm(title, message) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('confirmModal');
+        document.getElementById('confirmModalTitle').textContent = title;
+        document.getElementById('confirmModalMsg').textContent = message;
+        modal.classList.remove('hidden');
+        const okBtn = document.getElementById('confirmModalOk');
+        const cancelBtn = document.getElementById('confirmModalCancel');
+        const done = (val) => {
+          modal.classList.add('hidden');
+          okBtn.onclick = null;
+          cancelBtn.onclick = null;
+          resolve(val);
+        };
+        okBtn.onclick = () => done(true);
+        cancelBtn.onclick = () => done(false);
+      });
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundIconOn').classList.toggle('hidden', !soundEnabled);
+      document.getElementById('soundIconOff').classList.toggle('hidden', soundEnabled);
+      showToast(soundEnabled ? 'صدای سیستم روشن شد' : 'صدای سیستم بی‌صدا شد', 'info');
+    }
+
+    function toggleDarkMode() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('BARCODE_YAR_THEME', isDark ? 'dark' : 'light');
+      document.getElementById('themeIconSun').classList.toggle('hidden', !isDark);
+      document.getElementById('themeIconMoon').classList.toggle('hidden', isDark);
+    }
+
+    function handleLogoClick() {
+      if (currentView !== 'home') goHome();
+    }
+
+    /*************************************************************************
+     * بخش ۳: ساختار پیش‌فرض تنظیمات (دو بخش کاملاً مستقل)
+     *************************************************************************/
+    function getDefaultSiteSettings(headers = [], barcodeCol = '') {
+      const displayCols = headers.filter((h) => h !== barcodeCol).slice(0, 3);
+      return {
+        displayCols: displayCols.length > 0 ? displayCols : (barcodeCol ? [barcodeCol] : []),
+        sortEnable: false,
+        sortCol: '__original__',
+        viewMode: 'table', // table | grouped
+        soundEnable: true,
+        duplicateMode: 'warn', // warn | count | mark
+        unknownMode: 'warn' // warn | append
+      };
+    }
+
+    function getDefaultExportSettings() {
+      return {
+        format: 'same', // same | xlsx | docx | csv
+        rowFilter: 'all', // all | scanned | unscanned
+        sortMode: 'original', // original | column
+        sortCol: '__original__',
+        excelSheetMode: 'single', // single | split_status | split_group
+        excelGroupCol: '',
+        highlightEnable: true,
+        highlightColor: '#DCFCE7',
+        boldEnable: true,
+        dupColorEnable: false,
+        dupColor: '#FEF08A',
+        statusEnable: true,
+        statusColName: 'وضعیت ثبت',
+        statusScannedText: 'ثبت شد',
+        statusUnscannedText: 'ثبت نشده',
+        addTimeCol: true,
+        addCountCol: false,
+        customRules: [] // [{ ifCol, ifVal, color, setCol, setVal }]
+      };
+    }
+
+    /*************************************************************************
+     * بخش ۴: ناوبری و مدیریت صفحه خانه
+     *************************************************************************/
+    function switchView(view) {
+      if (currentView === 'workspace' && view !== 'workspace') stopSmartCamera();
+      currentView = view;
+      document.getElementById('viewHome').classList.toggle('hidden', view !== 'home');
+      document.getElementById('viewWizard').classList.toggle('hidden', view !== 'wizard');
+      document.getElementById('viewWorkspace').classList.toggle('hidden', view !== 'workspace');
+
+      const showWs = view === 'workspace';
+      document.getElementById('topSaveBtn').classList.toggle('hidden', !showWs);
+      document.getElementById('topSaveBtn').classList.toggle('flex', showWs);
+      document.getElementById('topHomeBtn').classList.toggle('hidden', view === 'home');
+      document.getElementById('topHomeBtn').classList.toggle('flex', view !== 'home');
+    }
+
+    async function goHome() {
+      if (activeProject) await manualSave(false);
+      activeProject = null;
+      editingExistingSettings = false;
+      switchView('home');
+      await refreshProjectsList();
+    }
+
+    async function refreshProjectsList() {
+      projectsList = await dbGetAllProjects();
+      const grid = document.getElementById('projectsGrid');
+      const empty = document.getElementById('emptyProjectsState');
+      document.getElementById('projectCountBadge').textContent = `${toPersianDigits(projectsList.length)} پروژه`;
+
+      if (projectsList.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      grid.innerHTML = projectsList.map((p) => {
+        const total = p.rows ? p.rows.length : 0;
+        const scanned = p.rows ? p.rows.filter((r) => r._scanned).length : 0;
+        const pct = total > 0 ? Math.round((scanned / total) * 100) : 0;
+        const dateStr = p.updatedAt ? new Intl.DateTimeFormat('fa-IR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(p.updatedAt)) : '';
+        return `
+          <div class="group bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
+            <div class="space-y-3 cursor-pointer" onclick="openProject('${p.id}')">
+              <div class="flex items-start justify-between gap-2">
+                <div class="space-y-1">
+                  <h4 class="font-extrabold text-base group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition line-clamp-1">${escapeHtml(p.name)}</h4>
+                  <p class="text-[11px] text-slate-500 line-clamp-1">فایل: ${escapeHtml(p.fileName || '-')}</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[10px] font-black uppercase">${escapeHtml(p.fileType || 'xlsx')}</span>
+              </div>
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-xs font-bold">
+                  <span class="text-emerald-600 dark:text-emerald-400">${toPersianDigits(scanned)} از ${toPersianDigits(total)} اسکن شده</span>
+                  <span class="text-slate-500">${toPersianDigits(pct)}٪</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                  <div class="h-full bg-gradient-to-l from-emerald-500 to-indigo-500 rounded-full" style="width:${pct}%"></div>
+                </div>
+              </div>
+            </div>
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+              <span class="text-[10px] text-slate-400">${dateStr}</span>
+              <div class="flex items-center gap-1.5">
+                <button onclick="openProject('${p.id}')" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">ورود</button>
+                <button onclick="exportProjectBackup('${p.id}')" title="خروجی پشتیبان (.json)" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                </button>
+                <button onclick="deleteProjectById('${p.id}')" title="حذف" class="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 text-rose-600 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                </button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function deleteProjectById(id) {
+      const ok = await showConfirm('حذف پروژه', 'آیا مطمئن هستید که می‌خواهید این پروژه را حذف کنید؟');
+      if (!ok) return;
+      await dbDeleteProject(id);
+      showToast('پروژه حذف شد', 'info');
+      await refreshProjectsList();
+    }
+
+    function openProject(id) {
+      const found = projectsList.find((p) => p.id === id);
+      if (!found) return;
+      activeProject = found;
+      editingExistingSettings = false;
+      lastScanUndo = null;
+      collapsedGroups = {};
+      enterWorkspace();
+    }
+
+    /*************************************************************************
+     * بخش ۵: خواندن فایل‌های Excel (.xlsx/.xls)، Word (.docx) و CSV + پروژه آزمایشی ۱۵ تایی
+     *************************************************************************/
+    function startNewProjectWizard() {
+      editingExistingSettings = false;
+      wizardDraft = {
+        id: 'proj_' + Date.now(),
+        name: '',
+        fileName: '',
+        fileType: '',
+        originalBuffer: null,
+        sheets: [],
+        selectedSheetIndex: 0,
+        barcodeCol: '',
+        siteSettings: getDefaultSiteSettings(),
+        exportSettings: getDefaultExportSettings()
+      };
+      document.getElementById('wizProjectName').value = '';
+      document.getElementById('sourceFileInput').value = '';
+      document.getElementById('wizardStepperBar').classList.remove('hidden');
+      switchView('wizard');
+      setWizardStep(1);
+    }
+
+    function setWizardStep(step) {
+      document.getElementById('wizStep1').classList.toggle('hidden', step !== 1);
+      document.getElementById('wizStep2').classList.toggle('hidden', step !== 2);
+      document.getElementById('wizStep3').classList.toggle('hidden', step !== 3);
+
+      [1, 2, 3].forEach((n) => {
+        const el = document.getElementById('wizInd' + n);
+        const badge = el.querySelector('span');
+        if (n === step) {
+          el.className = 'flex items-center gap-2 sm:gap-3 p-2.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800';
+          badge.className = 'w-8 h-8 rounded-xl bg-indigo-600 text-white font-extrabold flex items-center justify-center shrink-0';
+        } else if (n < step) {
+          el.className = 'flex items-center gap-2 sm:gap-3 p-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900';
+          badge.className = 'w-8 h-8 rounded-xl bg-emerald-600 text-white font-extrabold flex items-center justify-center shrink-0';
+        } else {
+          el.className = 'flex items-center gap-2 sm:gap-3 p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800/60 opacity-60';
+          badge.className = 'w-8 h-8 rounded-xl bg-slate-300 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-extrabold flex items-center justify-center shrink-0';
+        }
+      });
+
+      if (step === 2) renderWizardStep2();
+      if (step === 3) renderWizardStep3();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const dz = document.getElementById('dropZone');
+      if (dz) {
+        dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('border-indigo-500', 'bg-indigo-50/70'); });
+        dz.addEventListener('dragleave', () => { dz.classList.remove('border-indigo-500', 'bg-indigo-50/70'); });
+        dz.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dz.classList.remove('border-indigo-500', 'bg-indigo-50/70');
+          if (e.dataTransfer.files && e.dataTransfer.files[0]) processUploadedFile(e.dataTransfer.files[0]);
+        });
+      }
+    });
+
+    function handleSourceFileUpload(event) {
+      const file = event.target.files[0];
+      if (file) processUploadedFile(file);
+    }
+
+    async function processUploadedFile(file) {
+      try {
+        showToast('در حال خواندن فایل...', 'info');
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        const arrayBuffer = await file.arrayBuffer();
+
+        wizardDraft.fileName = file.name;
+        wizardDraft.originalBuffer = arrayBuffer;
+        if (!document.getElementById('wizProjectName').value.trim()) {
+          wizardDraft.name = file.name.replace(/\.[^/.]+$/, '');
+          document.getElementById('wizProjectName').value = wizardDraft.name;
+        } else {
+          wizardDraft.name = document.getElementById('wizProjectName').value.trim();
+        }
+
+        if (ext === 'xlsx') {
+          wizardDraft.fileType = 'xlsx';
+          wizardDraft.sheets = await parseExcelXlsx(arrayBuffer);
+        } else if (ext === 'xls') {
+          wizardDraft.fileType = 'xlsx'; // خروجی استاندارد xlsx
+          wizardDraft.sheets = parseExcelWithSheetJS(arrayBuffer);
+        } else if (ext === 'docx') {
+          wizardDraft.fileType = 'docx';
+          wizardDraft.sheets = await parseWordDocx(arrayBuffer);
+        } else if (ext === 'csv' || ext === 'txt') {
+          wizardDraft.fileType = 'csv';
+          wizardDraft.sheets = parseCsvFile(arrayBuffer);
+        } else {
+          showToast('فرمت مجاز: اکسل (.xlsx / .xls)، ورد (.docx) یا CSV است.', 'error');
+          return;
+        }
+
+        if (!wizardDraft.sheets || wizardDraft.sheets.length === 0) {
+          showToast('هیچ جدولی در این فایل پیدا نشد.', 'error');
+          return;
+        }
+
+        wizardDraft.selectedSheetIndex = 0;
+        autoGuessColumns();
+        setWizardStep(2);
+        showToast('فایل با موفقیت خوانده شد ✓', 'success');
+      } catch (err) {
+        showToast('خطا در خواندن فایل. مطمئن شوید فایل سالم است.', 'error');
+      }
+    }
+
+    function extractExcelCellText(cell) {
+      if (!cell || cell.value === null || cell.value === undefined) return '';
+      const v = cell.value;
+      if (typeof v === 'object') {
+        if (v.richText && Array.isArray(v.richText)) return v.richText.map((t) => t.text).join('');
+        if (v.result !== undefined && v.result !== null) return String(v.result);
+        if (v.text !== undefined) return String(v.text);
+        if (v instanceof Date) return v.toLocaleDateString('fa-IR');
+      }
+      return String(v);
+    }
+
+    async function parseExcelXlsx(arrayBuffer) {
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(arrayBuffer);
+      const sheets = [];
+      wb.eachSheet((ws) => {
+        const matrix = [];
+        let maxCols = 0;
+        ws.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+          const vals = [];
+          row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+            vals[colNumber - 1] = extractExcelCellText(cell).trim();
+            if (colNumber > maxCols) maxCols = colNumber;
+          });
+          if (vals.some((c) => c && c.length > 0)) matrix.push({ rowNumber, vals });
+        });
+        if (matrix.length < 2) return;
+        const headers = makeUniqueHeaders(matrix[0].vals, maxCols);
+        const rows = matrix.slice(1).map((m, idx) => {
+          const data = {};
+          headers.forEach((h, i) => { data[h] = m.vals[i] || ''; });
+          return createRowObj('r_' + idx, m.rowNumber, data);
+        });
+        sheets.push({ name: ws.name, headers, rows, headerRowNumber: matrix[0].rowNumber });
+      });
+      return sheets;
+    }
+
+    function parseExcelWithSheetJS(arrayBuffer) {
+      const wb = XLSX.read(arrayBuffer, { type: 'array' });
+      const sheets = [];
+      wb.SheetNames.forEach((name) => {
+        const ws = wb.Sheets[name];
+        const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+        if (aoa.length < 2) return;
+        const maxCols = Math.max(...aoa.map((r) => r.length));
+        const headers = makeUniqueHeaders(aoa[0].map((v) => String(v).trim()), maxCols);
+        const rows = aoa.slice(1).filter((r) => r.some((c) => String(c).trim() !== '')).map((r, idx) => {
+          const data = {};
+          headers.forEach((h, i) => { data[h] = r[i] !== undefined ? String(r[i]).trim() : ''; });
+          return createRowObj('r_' + idx, idx + 2, data);
+        });
+        if (rows.length > 0) sheets.push({ name, headers, rows, headerRowNumber: 1 });
+      });
+      return sheets;
+    }
+
+    async function parseWordDocx(arrayBuffer) {
+      const zip = await JSZip.loadAsync(arrayBuffer);
+      const docFile = zip.file('word/document.xml');
+      if (!docFile) throw new Error('فایل ورد معتبر نیست');
+      const xmlDoc = new DOMParser().parseFromString(await docFile.async('string'), 'application/xml');
+      const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+      const tables = Array.from(xmlDoc.getElementsByTagNameNS(W_NS, 'tbl'));
+      const getText = (node) => Array.from(node.getElementsByTagNameNS(W_NS, 't')).map((t) => t.textContent || '').join('').trim();
+      const sheets = [];
+
+      tables.forEach((tbl, tblIndex) => {
+        const trs = Array.from(tbl.children).filter((el) => el.localName === 'tr');
+        if (trs.length < 2) return;
+        const matrix = trs.map((tr, trIdx) => ({
+          trIdx,
+          vals: Array.from(tr.children).filter((el) => el.localName === 'tc').map(getText)
+        }));
+        const maxCols = Math.max(...matrix.map((m) => m.vals.length));
+        const headers = makeUniqueHeaders(matrix[0].vals, maxCols);
+        const rows = [];
+        for (let i = 1; i < matrix.length; i++) {
+          const data = {};
+          let any = false;
+          headers.forEach((h, c) => {
+            const v = matrix[i].vals[c] || '';
+            if (v) any = true;
+            data[h] = v;
+          });
+          if (any) rows.push(createRowObj(`w_${tblIndex}_${i}`, matrix[i].trIdx, data));
+        }
+        if (rows.length > 0) sheets.push({ name: `جدول ${toPersianDigits(tblIndex + 1)}`, headers, rows, tableIndex: tblIndex });
+      });
+      return sheets;
+    }
+
+    function parseCsvFile(arrayBuffer) {
+      const text = new TextDecoder('utf-8').decode(arrayBuffer).replace(/^\uFEFF/, '');
+      const lines = text.split(/\r?\n/).filter((l) => l.trim() !== '');
+      if (lines.length < 2) return [];
+      const delim = lines[0].includes('\t') ? '\t' : (lines[0].includes(';') && !lines[0].includes(',') ? ';' : ',');
+      const splitLine = (line) => {
+        const out = []; let cur = ''; let q = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') { if (q && line[i + 1] === '"') { cur += '"'; i++; } else q = !q; }
+          else if (ch === delim && !q) { out.push(cur.trim()); cur = ''; }
+          else cur += ch;
+        }
+        out.push(cur.trim());
+        return out;
+      };
+      const rawH = splitLine(lines[0]);
+      const headers = makeUniqueHeaders(rawH, rawH.length);
+      const rows = lines.slice(1).map((l, idx) => {
+        const vals = splitLine(l);
+        const data = {};
+        headers.forEach((h, i) => { data[h] = vals[i] || ''; });
+        return createRowObj('csv_' + idx, idx + 1, data);
+      });
+      return [{ name: 'CSV', headers, rows }];
+    }
+
+    function makeUniqueHeaders(rawArr, maxCols) {
+      const used = {};
+      const headers = [];
+      for (let i = 0; i < maxCols; i++) {
+        let h = (rawArr[i] || '').trim() || `ستون ${i + 1}`;
+        if (used[h]) { used[h]++; h = `${h} (${used[h]})`; }
+        else used[h] = 1;
+        headers.push(h);
+      }
+      return headers;
+    }
+
+    function createRowObj(id, origRowNumber, data) {
+      return {
+        _id: id,
+        _origRowNumber: origRowNumber,
+        _scanned: false,
+        _scanCount: 0,
+        _scanTime: '',
+        _lastScannedAt: 0,
+        _isDuplicate: false,
+        _isUnknownAdded: false,
+        data
+      };
+    }
+
+    // پروژه آزمایشی با ۱۵ ردیف (کد بارکد، نام و نام خانوادگی، شماره گروه، شهر)
+    async function generateSampleExcelBuffer() {
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet('لیست کارت‌ها', { views: [{ rightToLeft: true }] });
+      ws.columns = [
+        { header: 'کد بارکد', key: 'code', width: 16 },
+        { header: 'نام و نام خانوادگی', key: 'name', width: 24 },
+        { header: 'شماره گروه', key: 'group', width: 15 },
+        { header: 'شهر', key: 'city', width: 16 }
+      ];
+      ws.getRow(1).font = { bold: true };
+      const sample = [
+        { code: '10001', name: 'علی رضایی', group: 'گروه ۱', city: 'تهران' },
+        { code: '10002', name: 'زهرا محمدی', group: 'گروه ۲', city: 'اصفهان' },
+        { code: '10003', name: 'حسین کریمی', group: 'گروه ۱', city: 'شیراز' },
+        { code: '10004', name: 'فاطمه احمدی', group: 'گروه ۳', city: 'مشهد' },
+        { code: '10005', name: 'مهدی حسینی', group: 'گروه ۲', city: 'تبریز' },
+        { code: '10006', name: 'سارا عباسی', group: 'گروه ۱', city: 'تهران' },
+        { code: '10007', name: 'امیرحسین مرادی', group: 'گروه ۳', city: 'کرج' },
+        { code: '10008', name: 'نگار جعفری', group: 'گروه ۲', city: 'یزد' },
+        { code: '10009', name: 'رضا قاسمی', group: 'گروه ۱', city: 'قم' },
+        { code: '10010', name: 'مریم صادقی', group: 'گروه ۳', city: 'رشت' },
+        { code: '10011', name: 'محمد امینی', group: 'گروه ۲', city: 'اهواز' },
+        { code: '10012', name: 'نرگس موسوی', group: 'گروه ۱', city: 'اصفهان' },
+        { code: '10013', name: 'سعید کاظمی', group: 'گروه ۳', city: 'کرمان' },
+        { code: '10014', name: 'الهام نوری', group: 'گروه ۲', city: 'همدان' },
+        { code: '10015', name: 'پویا شریفی', group: 'گروه ۱', city: 'تهران' }
+      ];
+      sample.forEach((r) => ws.addRow(r));
+      return await wb.xlsx.writeBuffer();
+    }
+
+    async function loadSampleDataIntoWizard() {
+      const buf = await generateSampleExcelBuffer();
+      wizardDraft.fileName = 'لیست-نمونه-۱۵-کارت.xlsx';
+      wizardDraft.fileType = 'xlsx';
+      wizardDraft.originalBuffer = buf;
+      wizardDraft.name = 'پروژه آزمایشی کارت‌ها';
+      document.getElementById('wizProjectName').value = wizardDraft.name;
+      wizardDraft.sheets = await parseExcelXlsx(buf);
+      wizardDraft.selectedSheetIndex = 0;
+      autoGuessColumns();
+      setWizardStep(2);
+      showToast('فایل نمونه با ۱۵ کارت ساخته شد ✓', 'success');
+    }
+
+    async function createSampleProject() {
+      startNewProjectWizard();
+      await loadSampleDataIntoWizard();
+    }
+
+    /*************************************************************************
+     * بخش ۶: گام ۲ (ستون بارکد) و گام ۳ (دو بخش مستقل محیط سایت و فایل خروجی)
+     *************************************************************************/
+    function autoGuessColumns() {
+      const sheet = wizardDraft.sheets[wizardDraft.selectedSheetIndex];
+      if (!sheet) return;
+      const kw = ['بارکد', 'کد', 'شماره', 'شناسه', 'سریال', 'barcode', 'code', 'id'];
+      wizardDraft.barcodeCol = sheet.headers.find((h) => kw.some((k) => h.toLowerCase().includes(k))) || sheet.headers[0];
+      wizardDraft.siteSettings = getDefaultSiteSettings(sheet.headers, wizardDraft.barcodeCol);
+      const groupGuess = sheet.headers.find((h) => h.includes('گروه') || h.includes('دسته') || h.toLowerCase().includes('group')) || '';
+      if (groupGuess) {
+        wizardDraft.siteSettings.sortCol = groupGuess;
+        wizardDraft.exportSettings.sortCol = groupGuess;
+        wizardDraft.exportSettings.excelGroupCol = groupGuess;
+      }
+    }
+
+    function changeWizardSheet() {
+      wizardDraft.selectedSheetIndex = parseInt(document.getElementById('wizSheetSelect').value, 10) || 0;
+      autoGuessColumns();
+      renderWizardStep2();
+    }
+
+    function selectWizardBarcodeCol(col) {
+      wizardDraft.barcodeCol = col;
+      renderWizardStep2();
+    }
+
+    function renderWizardStep2() {
+      const sheet = wizardDraft.sheets[wizardDraft.selectedSheetIndex];
+      if (!sheet) return;
+      document.getElementById('wizFileSummary').textContent = `${toPersianDigits(sheet.rows.length)} ردیف • ${toPersianDigits(sheet.headers.length)} ستون`;
+
+      const sheetWrap = document.getElementById('wizSheetSelectorWrap');
+      if (wizardDraft.sheets.length > 1) {
+        sheetWrap.classList.remove('hidden');
+        document.getElementById('wizSheetSelect').innerHTML = wizardDraft.sheets.map((s, i) =>
+          `<option value="${i}" ${i === wizardDraft.selectedSheetIndex ? 'selected' : ''}>${escapeHtml(s.name)}</option>`
+        ).join('');
+      } else {
+        sheetWrap.classList.add('hidden');
+      }
+
+      document.getElementById('wizBarcodeColSelect').innerHTML = sheet.headers.map((h) =>
+        `<option value="${escapeHtml(h)}" ${h === wizardDraft.barcodeCol ? 'selected' : ''}>${escapeHtml(h)}</option>`
+      ).join('');
+
+      let html = '<thead><tr>';
+      sheet.headers.forEach((h) => {
+        const isBc = h === wizardDraft.barcodeCol;
+        html += `<th onclick="selectWizardBarcodeCol('${escapeHtml(h).replace(/'/g, "\\'")}')" class="cursor-pointer p-3 border-b border-l border-slate-200 dark:border-slate-700 whitespace-nowrap select-none ${
+          isBc ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/40'
+        }">${escapeHtml(h)} ${isBc ? '✓' : ''}</th>`;
+      });
+      html += '</tr></thead><tbody>';
+      sheet.rows.slice(0, 5).forEach((r) => {
+        html += '<tr class="border-b border-slate-100 dark:border-slate-800">';
+        sheet.headers.forEach((h) => {
+          const isBc = h === wizardDraft.barcodeCol;
+          html += `<td onclick="selectWizardBarcodeCol('${escapeHtml(h).replace(/'/g, "\\'")}')" class="cursor-pointer p-3 border-l border-slate-100 dark:border-slate-800 whitespace-nowrap ${
+            isBc ? 'bg-emerald-50 dark:bg-emerald-950/40 font-black text-emerald-800 dark:text-emerald-300' : ''
+          }">${escapeHtml(r.data[h] || '-')}</td>`;
+        });
+        html += '</tr>';
+      });
+      html += '</tbody>';
+      document.getElementById('wizPreviewTable').innerHTML = html;
+    }
+
+    function getCurrentSettingsTarget() {
+      return editingExistingSettings ? activeProject : wizardDraft;
+    }
+
+    function getCurrentHeaders() {
+      return editingExistingSettings ? activeProject.headers : wizardDraft.sheets[wizardDraft.selectedSheetIndex].headers;
+    }
+
+    function renderWizardStep3() {
+      const target = getCurrentSettingsTarget();
+      const headers = getCurrentHeaders();
+      const ss = target.siteSettings;
+      const es = target.exportSettings;
+
+      document.getElementById('wizardStepperBar').classList.toggle('hidden', editingExistingSettings);
+      document.getElementById('wizStep3BackBtn').textContent = editingExistingSettings ? 'بازگشت به صفحه اسکن' : 'مرحله قبل';
+      document.getElementById('wizFinishBtnText').textContent = editingExistingSettings ? 'ذخیره تنظیمات جدید' : 'ذخیره و شروع اسکن';
+      document.getElementById('wizStep3BackBtn').onclick = editingExistingSettings
+        ? () => { editingExistingSettings = false; switchView('workspace'); }
+        : () => setWizardStep(2);
+
+      // --- بخش اول: محیط سایت ---
+      document.getElementById('siteDisplayColsWrap').innerHTML = headers.map((h) => {
+        const active = ss.displayCols.includes(h);
+        return `<button type="button" onclick="toggleSiteDisplayCol('${escapeHtml(h).replace(/'/g, "\\'")}')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border transition ${
+          active ? 'bg-sky-600 text-white border-sky-600' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600'
+        }">${active ? '✓ ' : ''}${escapeHtml(h)}</button>`;
+      }).join('');
+
+      document.getElementById('siteSortEnable').checked = !!ss.sortEnable;
+      const siteSortOptions = [
+        { val: '__original__', label: 'ترتیب اصلی فایل' },
+        { val: '__scanTime__', label: 'زمان اسکن (جدیدترین بالا)' },
+        ...headers.map((h) => ({ val: h, label: `ستون «${h}»` }))
+      ];
+      document.getElementById('siteSortCol').innerHTML = siteSortOptions.map((o) =>
+        `<option value="${escapeHtml(o.val)}" ${ss.sortCol === o.val ? 'selected' : ''}>${escapeHtml(o.label)}</option>`
+      ).join('');
+      document.getElementById('siteViewMode').value = ss.viewMode || 'table';
+      document.getElementById('siteSoundEnable').checked = ss.soundEnable !== false;
+      document.getElementById('siteDuplicateMode').value = ss.duplicateMode || 'warn';
+      document.getElementById('siteUnknownMode').value = ss.unknownMode || 'warn';
+      syncSiteSettingsUI();
+
+      // --- بخش دوم: فایل خروجی ---
+      document.getElementById('expFormat').value = es.format || 'same';
+      document.getElementById('expRowFilter').value = es.rowFilter || 'all';
+      document.getElementById('expSortMode').value = es.sortMode || 'original';
+
+      const expSortOpts = [
+        { val: '__scanTime__', label: 'زمان اسکن' },
+        ...headers.map((h) => ({ val: h, label: `ستون «${h}»` }))
+      ];
+      document.getElementById('expSortCol').innerHTML = expSortOpts.map((o) =>
+        `<option value="${escapeHtml(o.val)}" ${es.sortCol === o.val ? 'selected' : ''}>${escapeHtml(o.label)}</option>`
+      ).join('');
+
+      document.getElementById('expExcelSheetMode').value = es.excelSheetMode || 'single';
+      document.getElementById('expExcelGroupCol').innerHTML = headers.map((h) =>
+        `<option value="${escapeHtml(h)}" ${es.excelGroupCol === h ? 'selected' : ''}>${escapeHtml(h)}</option>`
+      ).join('');
+
+      document.getElementById('expHighlightEnable').checked = es.highlightEnable !== false;
+      document.getElementById('expCustomColorInput').value = es.highlightColor || '#DCFCE7';
+      renderExportColorPalette(es.highlightColor || '#DCFCE7');
+      document.getElementById('expBoldEnable').checked = es.boldEnable !== false;
+      document.getElementById('expDupColorEnable').checked = !!es.dupColorEnable;
+      document.getElementById('expDupColorInput').value = es.dupColor || '#FEF08A';
+
+      document.getElementById('expStatusEnable').checked = es.statusEnable !== false;
+      document.getElementById('expStatusColName').value = es.statusColName || 'وضعیت ثبت';
+      document.getElementById('expStatusScannedText').value = es.statusScannedText || 'ثبت شد';
+      document.getElementById('expStatusUnscannedText').value = es.statusUnscannedText !== undefined ? es.statusUnscannedText : 'ثبت نشده';
+      document.getElementById('expAddTimeCol').checked = es.addTimeCol !== false;
+      document.getElementById('expAddCountCol').checked = !!es.addCountCol;
+
+      renderCustomRulesEditor();
+      syncExportSettingsUI();
+    }
+
+    function toggleSiteDisplayCol(col) {
+      const ss = getCurrentSettingsTarget().siteSettings;
+      const i = ss.displayCols.indexOf(col);
+      if (i >= 0) { if (ss.displayCols.length > 1) ss.displayCols.splice(i, 1); }
+      else ss.displayCols.push(col);
+      renderWizardStep3();
+    }
+
+    function syncSiteSettingsUI() {
+      const enabled = document.getElementById('siteSortEnable').checked;
+      document.getElementById('siteSortOptionsWrap').classList.toggle('opacity-40', !enabled);
+      document.getElementById('siteSortOptionsWrap').classList.toggle('pointer-events-none', !enabled);
+    }
+
+    function renderExportColorPalette(selectedHex) {
+      document.getElementById('expColorPalette').innerHTML = PRESET_COLORS.map((c) => {
+        const sel = c.hex.toLowerCase() === selectedHex.toLowerCase();
+        return `<button type="button" onclick="pickExportColor('${c.hex}')" title="${c.name}" class="w-8 h-8 rounded-xl border-2 transition flex items-center justify-center ${sel ? 'border-emerald-600 scale-110 shadow' : 'border-slate-300 dark:border-slate-600'}" style="background:${c.hex}">${sel ? '✓' : ''}</button>`;
+      }).join('');
+    }
+
+    function pickExportColor(hex) {
+      getCurrentSettingsTarget().exportSettings.highlightColor = hex;
+      document.getElementById('expCustomColorInput').value = hex;
+      renderExportColorPalette(hex);
+      renderExportLivePreview();
+    }
+
+    function syncExportSettingsUI() {
+      const target = getCurrentSettingsTarget();
+      const chosenFmt = document.getElementById('expFormat').value;
+      const effectiveFmt = chosenFmt === 'same' ? (target.fileType || 'xlsx') : chosenFmt;
+      document.getElementById('expSortColWrap').classList.toggle('hidden', document.getElementById('expSortMode').value !== 'column');
+      document.getElementById('expExcelSheetsWrap').classList.toggle('hidden', effectiveFmt !== 'xlsx');
+      document.getElementById('expExcelGroupColWrap').classList.toggle('hidden', document.getElementById('expExcelSheetMode').value !== 'split_group');
+      renderExportLivePreview();
+    }
+
+    // قوانین شرطی سفارشی
+    function addCustomConditionalRule() {
+      const target = getCurrentSettingsTarget();
+      const headers = getCurrentHeaders();
+      target.exportSettings.customRules.push({
+        ifCol: headers[0] || '',
+        ifVal: '',
+        color: '#DBEAFE',
+        setCol: 'یادداشت',
+        setVal: ''
+      });
+      renderCustomRulesEditor();
+      renderExportLivePreview();
+    }
+
+    function removeCustomConditionalRule(idx) {
+      getCurrentSettingsTarget().exportSettings.customRules.splice(idx, 1);
+      renderCustomRulesEditor();
+      renderExportLivePreview();
+    }
+
+    function updateCustomRuleField(idx, field, val) {
+      getCurrentSettingsTarget().exportSettings.customRules[idx][field] = val;
+      renderExportLivePreview();
+    }
+
+    function renderCustomRulesEditor() {
+      const rules = getCurrentSettingsTarget().exportSettings.customRules || [];
+      const headers = getCurrentHeaders();
+      document.getElementById('customRulesCountBadge').textContent = `${toPersianDigits(rules.length)} قانون`;
+
+      if (rules.length === 0) {
+        document.getElementById('customRulesList').innerHTML = `<p class="text-xs text-slate-500">هنوز قانون شرطی اضافه نکرده‌اید.</p>`;
+        return;
+      }
+
+      document.getElementById('customRulesList').innerHTML = rules.map((r, idx) => `
+        <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center text-xs">
+          <div class="sm:col-span-3">
+            <span class="text-[10px] text-slate-400 block">اگر ستون:</span>
+            <select onchange="updateCustomRuleField(${idx}, 'ifCol', this.value)" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 font-bold">
+              ${headers.map((h) => `<option value="${escapeHtml(h)}" ${r.ifCol === h ? 'selected' : ''}>${escapeHtml(h)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <span class="text-[10px] text-slate-400 block">برابر بود با:</span>
+            <input type="text" value="${escapeHtml(r.ifVal)}" oninput="updateCustomRuleField(${idx}, 'ifVal', this.value)" placeholder="مثلاً: گروه ۱" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 font-bold" />
+          </div>
+          <div class="sm:col-span-2">
+            <span class="text-[10px] text-slate-400 block">رنگ ردیف:</span>
+            <input type="color" value="${r.color || '#DBEAFE'}" oninput="updateCustomRuleField(${idx}, 'color', this.value)" class="w-full h-8 rounded-lg cursor-pointer" />
+          </div>
+          <div class="sm:col-span-2">
+            <span class="text-[10px] text-slate-400 block">در ستون:</span>
+            <input type="text" value="${escapeHtml(r.setCol)}" oninput="updateCustomRuleField(${idx}, 'setCol', this.value)" placeholder="نام ستون" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 font-bold" />
+          </div>
+          <div class="sm:col-span-2">
+            <span class="text-[10px] text-slate-400 block">بنویس:</span>
+            <input type="text" value="${escapeHtml(r.setVal)}" oninput="updateCustomRuleField(${idx}, 'setVal', this.value)" placeholder="مقدار" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 font-bold" />
+          </div>
+          <div class="sm:col-span-1 text-left">
+            <button type="button" onclick="removeCustomConditionalRule(${idx})" class="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold">✕</button>
+          </div>
+        </div>`).join('');
+    }
+
+    function collectSettingsFromUI() {
+      const target = getCurrentSettingsTarget();
+      const siteSettings = {
+        ...target.siteSettings,
+        sortEnable: document.getElementById('siteSortEnable').checked,
+        sortCol: document.getElementById('siteSortCol').value,
+        viewMode: document.getElementById('siteViewMode').value,
+        soundEnable: document.getElementById('siteSoundEnable').checked,
+        duplicateMode: document.getElementById('siteDuplicateMode').value,
+        unknownMode: document.getElementById('siteUnknownMode').value
+      };
+      const exportSettings = {
+        ...target.exportSettings,
+        format: document.getElementById('expFormat').value,
+        rowFilter: document.getElementById('expRowFilter').value,
+        sortMode: document.getElementById('expSortMode').value,
+        sortCol: document.getElementById('expSortCol').value,
+        excelSheetMode: document.getElementById('expExcelSheetMode').value,
+        excelGroupCol: document.getElementById('expExcelGroupCol').value,
+        highlightEnable: document.getElementById('expHighlightEnable').checked,
+        highlightColor: document.getElementById('expCustomColorInput').value,
+        boldEnable: document.getElementById('expBoldEnable').checked,
+        dupColorEnable: document.getElementById('expDupColorEnable').checked,
+        dupColor: document.getElementById('expDupColorInput').value,
+        statusEnable: document.getElementById('expStatusEnable').checked,
+        statusColName: document.getElementById('expStatusColName').value.trim() || 'وضعیت ثبت',
+        statusScannedText: document.getElementById('expStatusScannedText').value.trim(),
+        statusUnscannedText: document.getElementById('expStatusUnscannedText').value.trim(),
+        addTimeCol: document.getElementById('expAddTimeCol').checked,
+        addCountCol: document.getElementById('expAddCountCol').checked
+      };
+      return { siteSettings, exportSettings };
+    }
+
+    // پیش‌نمایش زنده فایل خروجی در پایین بخش دوم
+    function renderExportLivePreview() {
+      const target = getCurrentSettingsTarget();
+      const headers = getCurrentHeaders();
+      const { exportSettings: es } = collectSettingsFromUI();
+      const rows = editingExistingSettings ? activeProject.rows : wizardDraft.sheets[wizardDraft.selectedSheetIndex].rows;
+
+      const extraCols = getExtraExportCols(headers, es);
+      const allCols = [...headers.slice(0, 3), ...extraCols];
+
+      const fmt = es.format === 'same' ? (target.fileType || 'xlsx').toUpperCase() : es.format.toUpperCase();
+      document.getElementById('expPreviewMeta').textContent = `فرمت: ${fmt} | ${toPersianDigits(headers.length + extraCols.length)} ستون`;
+
+      // ۳ ردیف نمونه (اولین ردیف را به عنوان اسکن‌شده، دومین را تکراری، سومین را اسکن‌نشده شبیه‌سازی می‌کنیم)
+      const sampleRows = rows.slice(0, 3).map((r, idx) => ({
+        ...r,
+        _scanned: idx < 2,
+        _isDuplicate: idx === 1,
+        _scanCount: idx === 0 ? 1 : (idx === 1 ? 2 : 0),
+        _scanTime: idx < 2 ? '۱۴۰۵/۱۰/۰۱ - ۱۰:۱۵' : ''
+      }));
+
+      let html = '<thead><tr class="bg-slate-100 dark:bg-slate-800">';
+      allCols.forEach((c) => { html += `<th class="p-2.5 border-b border-slate-200 dark:border-slate-700 whitespace-nowrap font-extrabold">${escapeHtml(c)}</th>`; });
+      html += '</tr></thead><tbody>';
+
+      sampleRows.forEach((r) => {
+        const computed = buildExportRowData(r, headers, es);
+        const bg = computed.bgHex ? `style="background-color:${computed.bgHex}; color:#0f172a;"` : '';
+        const bold = computed.isBold ? 'font-extrabold' : '';
+        html += `<tr ${bg} class="border-b border-slate-100 dark:border-slate-800 ${bold}">`;
+        allCols.forEach((c) => {
+          html += `<td class="p-2.5 whitespace-nowrap">${escapeHtml(computed.values[c] !== undefined ? computed.values[c] : '-')}</td>`;
+        });
+        html += '</tr>';
+      });
+      html += '</tbody>';
+      document.getElementById('expPreviewTable').innerHTML = html;
+    }
+
+    async function finishWizardAndSave() {
+      const { siteSettings, exportSettings } = collectSettingsFromUI();
+      if (editingExistingSettings) {
+        activeProject.siteSettings = siteSettings;
+        activeProject.exportSettings = exportSettings;
+        await dbSaveProject(activeProject);
+        editingExistingSettings = false;
+        showToast('تنظیمات جدید سایت و فایل خروجی ذخیره شد ✓', 'success');
+        enterWorkspace();
+        return;
+      }
+
+      const sheet = wizardDraft.sheets[wizardDraft.selectedSheetIndex];
+      const name = document.getElementById('wizProjectName').value.trim() || wizardDraft.name || 'پروژه بدون نام';
+      activeProject = {
+        id: wizardDraft.id,
+        name,
+        fileName: wizardDraft.fileName,
+        fileType: wizardDraft.fileType,
+        originalBuffer: wizardDraft.originalBuffer,
+        sheetName: sheet.name,
+        headerRowNumber: sheet.headerRowNumber || 1,
+        tableIndex: sheet.tableIndex !== undefined ? sheet.tableIndex : 0,
+        headers: [...sheet.headers],
+        rows: sheet.rows,
+        barcodeCol: wizardDraft.barcodeCol,
+        siteSettings,
+        exportSettings,
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      };
+
+      await dbSaveProject(activeProject);
+      showToast('پروژه ساخته شد! آماده اسکن هستید ✓', 'success');
+      enterWorkspace();
+    }
+
+    function openWorkspaceSettings() {
+      editingExistingSettings = true;
+      switchView('wizard');
+      setWizardStep(3);
+    }
+
+    /*************************************************************************
+     * بخش ۷: فضای اصلی اسکن و نمایش لیست سایت (جدول ساده یا دسته‌بندی تاشو)
+     *************************************************************************/
+    function enterWorkspace() {
+      switchView('workspace');
+      document.getElementById('wsProjectTitle').textContent = activeProject.name;
+      document.getElementById('wsFileTypeBadge').textContent = (activeProject.fileType || 'xlsx').toUpperCase();
+      document.getElementById('wsFileMeta').textContent = `فایل: ${activeProject.fileName} | ستون بارکد: «${activeProject.barcodeCol}»`;
+      updateWorkspaceStats();
+      renderWorkspaceList();
+      switchScanMode(currentScanMode);
+    }
+
+    function switchScanMode(mode) {
+      currentScanMode = mode;
+      const isCam = mode === 'camera';
+      document.getElementById('panelHardware').classList.toggle('hidden', isCam);
+      document.getElementById('panelCamera').classList.toggle('hidden', !isCam);
+
+      const hw = document.getElementById('tabModeHardware');
+      const cam = document.getElementById('tabModeCamera');
+      if (!isCam) {
+        stopSmartCamera();
+        hw.className = 'flex items-center justify-center gap-2 py-3 px-3 rounded-xl font-extrabold text-xs sm:text-sm bg-white dark:bg-slate-700 text-indigo-700 dark:text-white shadow-sm transition';
+        cam.className = 'flex items-center justify-center gap-2 py-3 px-3 rounded-xl font-extrabold text-xs sm:text-sm text-slate-600 dark:text-slate-300 transition';
+      } else {
+        cam.className = 'flex items-center justify-center gap-2 py-3 px-3 rounded-xl font-extrabold text-xs sm:text-sm bg-white dark:bg-slate-700 text-indigo-700 dark:text-white shadow-sm transition';
+        hw.className = 'flex items-center justify-center gap-2 py-3 px-3 rounded-xl font-extrabold text-xs sm:text-sm text-slate-600 dark:text-slate-300 transition';
+      }
+    }
+
+    function handleManualBarcodeSubmit(e) {
+      e.preventDefault();
+      const inp = document.getElementById('manualBarcodeInput');
+      const val = inp.value.trim();
+      if (!val) return;
+      inp.value = '';
+      processScannedBarcode(val);
+    }
+
+    async function processScannedBarcode(rawCode) {
+      if (!activeProject) return;
+      const clean = normalizeBarcode(rawCode);
+      if (!clean) return;
+
+      const ss = activeProject.siteSettings;
+      const bcCol = activeProject.barcodeCol;
+      const matched = activeProject.rows.find((r) => normalizeBarcode(r.data[bcCol]) === clean);
+
+      if (!matched) {
+        if (ss.unknownMode === 'append') {
+          const newData = {};
+          activeProject.headers.forEach((h) => { newData[h] = ''; });
+          newData[bcCol] = toEnglishDigits(rawCode).trim();
+          const newRow = createRowObj('added_' + Date.now(), -1, newData);
+          newRow._scanned = true;
+          newRow._scanCount = 1;
+          newRow._scanTime = getPersianDateTime();
+          newRow._lastScannedAt = Date.now();
+          newRow._isUnknownAdded = true;
+          activeProject.rows.push(newRow);
+          lastScanUndo = { type: 'added', rowId: newRow._id };
+          playBeep('success');
+          renderLastScanCard('added', rawCode, newRow);
+          await autoSaveWorkspace();
+        } else {
+          playBeep('error');
+          renderLastScanCard('notfound', rawCode, null);
+        }
+        return;
+      }
+
+      if (matched._scanned) {
+        if (ss.duplicateMode === 'warn') {
+          playBeep('duplicate');
+          renderLastScanCard('duplicate', rawCode, matched);
+          return;
+        }
+        const prev = JSON.parse(JSON.stringify(matched));
+        matched._scanCount = (matched._scanCount || 1) + 1;
+        matched._scanTime = getPersianDateTime();
+        matched._lastScannedAt = Date.now();
+        matched._isDuplicate = true;
+        lastScanUndo = { type: 'updated', rowId: matched._id, prev };
+        playBeep('duplicate');
+        renderLastScanCard('duplicate_updated', rawCode, matched);
+        await autoSaveWorkspace();
+        return;
+      }
+
+      const prev = JSON.parse(JSON.stringify(matched));
+      matched._scanned = true;
+      matched._scanCount = 1;
+      matched._scanTime = getPersianDateTime();
+      matched._lastScannedAt = Date.now();
+      matched._isDuplicate = false;
+      lastScanUndo = { type: 'updated', rowId: matched._id, prev };
+      playBeep('success');
+      renderLastScanCard('success', rawCode, matched);
+      await autoSaveWorkspace();
+    }
+
+    async function undoLastScan() {
+      if (!lastScanUndo || !activeProject) return;
+      if (lastScanUndo.type === 'added') {
+        activeProject.rows = activeProject.rows.filter((r) => r._id !== lastScanUndo.rowId);
+      } else {
+        const idx = activeProject.rows.findIndex((r) => r._id === lastScanUndo.rowId);
+        if (idx >= 0) activeProject.rows[idx] = lastScanUndo.prev;
+      }
+      lastScanUndo = null;
+      showToast('آخرین اسکن لغو شد', 'info');
+      document.getElementById('lastScanCard').innerHTML = `<div class="text-center py-4 text-slate-400 text-xs font-bold">آخرین اسکن لغو شد.</div>`;
+      await autoSaveWorkspace();
+    }
+
+    function renderLastScanCard(status, rawCode, rowObj) {
+      const card = document.getElementById('lastScanCard');
+      card.classList.remove('scan-pop');
+      void card.offsetWidth;
+      const themes = {
+        success: { wrap: 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50', badge: 'bg-emerald-600 text-white', title: 'ثبت موفق ✓' },
+        added: { wrap: 'border-blue-500 bg-blue-50 dark:bg-blue-950/50', badge: 'bg-blue-600 text-white', title: 'ردیف جدید اضافه شد +' },
+        duplicate: { wrap: 'border-amber-500 bg-amber-50 dark:bg-amber-950/50', badge: 'bg-amber-500 text-white', title: 'تکراری! قبلاً ثبت شده' },
+        duplicate_updated: { wrap: 'border-amber-500 bg-amber-50 dark:bg-amber-950/50', badge: 'bg-amber-600 text-white', title: `تکراری (دفعه ${toPersianDigits(rowObj ? rowObj._scanCount : 2)})` },
+        notfound: { wrap: 'border-rose-500 bg-rose-50 dark:bg-rose-950/50', badge: 'bg-rose-600 text-white', title: 'در فایل پیدا نشد ✕' }
+      }[status];
+
+      card.className = `scan-pop rounded-3xl p-5 border-2 shadow-md space-y-3 ${themes.wrap}`;
+      if (!rowObj) {
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-3 py-1 rounded-xl text-xs font-black ${themes.badge}">${themes.title}</span>
+            <span class="font-mono text-sm font-black text-rose-700 dark:text-rose-300" dir="ltr">${escapeHtml(rawCode)}</span>
+          </div>
+          <p class="text-sm font-bold text-rose-800 dark:text-rose-200">بارکد «${escapeHtml(rawCode)}» در لیست وجود ندارد.</p>`;
+        return;
+      }
+
+      const displayCols = activeProject.siteSettings.displayCols || activeProject.headers.slice(0, 3);
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-3 py-1 rounded-xl text-xs font-black ${themes.badge}">${themes.title}</span>
+          <span class="font-mono text-xs sm:text-sm font-extrabold bg-white/80 dark:bg-slate-800 px-2.5 py-1 rounded-lg" dir="ltr">${escapeHtml(rowObj.data[activeProject.barcodeCol] || rawCode)}</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          ${displayCols.map((c) => `
+            <div class="bg-white/85 dark:bg-slate-900/75 rounded-xl px-3 py-2 border border-black/5">
+              <div class="text-[10px] font-bold text-slate-500">${escapeHtml(c)}</div>
+              <div class="text-sm sm:text-base font-black">${escapeHtml(rowObj.data[c] || '-')}</div>
+            </div>`).join('')}
+        </div>
+        <div class="flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-slate-300">
+          <span>زمان: ${escapeHtml(rowObj._scanTime || '-')}</span>
+          ${lastScanUndo ? '<button onclick="undoLastScan()" class="px-2.5 py-1 rounded-lg bg-black/10 hover:bg-black/20 dark:bg-white/10 transition">لغو این اسکن</button>' : ''}
+        </div>`;
+    }
+
+    async function autoSaveWorkspace() {
+      updateWorkspaceStats();
+      renderWorkspaceList();
+      await manualSave(false);
+    }
+
+    async function manualSave(showMsg = true) {
+      if (!activeProject) return;
+      await dbSaveProject(activeProject);
+      const st = document.getElementById('wsSaveStatus');
+      if (st) st.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> ذخیره شد (${new Intl.DateTimeFormat('fa-IR', { timeStyle: 'short' }).format(new Date())})`;
+      if (showMsg) showToast('تغییرات با موفقیت ذخیره شد ✓', 'success');
+    }
+
+    function updateWorkspaceStats() {
+      const total = activeProject.rows.length;
+      const scanned = activeProject.rows.filter((r) => r._scanned).length;
+      const pct = total > 0 ? Math.round((scanned / total) * 100) : 0;
+      document.getElementById('statScanned').textContent = toPersianDigits(scanned);
+      document.getElementById('statRemaining').textContent = toPersianDigits(total - scanned);
+      document.getElementById('statTotal').textContent = toPersianDigits(total);
+      document.getElementById('statPercent').textContent = toPersianDigits(pct) + '٪';
+      document.getElementById('wsProgressBar').style.width = pct + '%';
+    }
+
+    function setTableFilter(f) {
+      currentTableFilter = f;
+      ['all', 'scanned', 'unscanned', 'duplicate'].forEach((k) => {
+        const btn = document.getElementById('filter' + k.charAt(0).toUpperCase() + k.slice(1));
+        btn.className = k === f
+          ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white transition'
+          : 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition';
+      });
+      renderWorkspaceList();
+    }
+
+    async function toggleRowManually(rowId) {
+      const r = activeProject.rows.find((x) => x._id === rowId);
+      if (!r) return;
+      if (r._scanned) {
+        r._scanned = false; r._scanCount = 0; r._scanTime = ''; r._isDuplicate = false;
+      } else {
+        r._scanned = true; r._scanCount = 1; r._scanTime = getPersianDateTime(); r._lastScannedAt = Date.now();
+        playBeep('success');
+      }
+      await autoSaveWorkspace();
+    }
+
+    function toggleGroupCollapse(groupKey) {
+      collapsedGroups[groupKey] = !collapsedGroups[groupKey];
+      renderWorkspaceList();
+    }
+
+    function renderWorkspaceList() {
+      if (!activeProject) return;
+      const ss = activeProject.siteSettings;
+      const search = toEnglishDigits(document.getElementById('tableSearchInput').value.trim()).toLowerCase();
+
+      let list = [...activeProject.rows];
+      if (currentTableFilter === 'scanned') list = list.filter((r) => r._scanned);
+      if (currentTableFilter === 'unscanned') list = list.filter((r) => !r._scanned);
+      if (currentTableFilter === 'duplicate') list = list.filter((r) => r._isDuplicate || r._scanCount > 1);
+      if (search) {
+        list = list.filter((r) => Object.values(r.data).some((v) => toEnglishDigits(String(v)).toLowerCase().includes(search)));
+      }
+
+      // مرتب‌سازی محیط سایت (مستقل از خروجی)
+      if (ss.sortEnable && ss.sortCol && ss.sortCol !== '__original__') {
+        if (ss.sortCol === '__scanTime__') {
+          list.sort((a, b) => (b._lastScannedAt || 0) - (a._lastScannedAt || 0));
+        } else {
+          list.sort((a, b) => String(a.data[ss.sortCol] || '').localeCompare(String(b.data[ss.sortCol] || ''), 'fa', { numeric: true }));
+        }
+      }
+
+      const cols = [activeProject.barcodeCol, ...activeProject.headers.filter((h) => h !== activeProject.barcodeCol).slice(0, 3)];
+      const isGroupedView = ss.sortEnable && ss.viewMode === 'grouped' && ss.sortCol && !ss.sortCol.startsWith('__');
+
+      document.getElementById('wsSiteViewBadge').textContent = isGroupedView
+        ? `نمای دسته‌بندی‌شده (${ss.sortCol})`
+        : (ss.sortEnable ? 'نمای جدول مرتب‌شده' : 'نمای جدول ساده');
+
+      document.getElementById('wsTableViewWrap').classList.toggle('hidden', isGroupedView);
+      document.getElementById('wsGroupedViewWrap').classList.toggle('hidden', !isGroupedView);
+      document.getElementById('wsShowingCount').textContent = `${toPersianDigits(list.length)} کارت`;
+
+      if (isGroupedView) {
+        const groups = new Map();
+        list.forEach((r) => {
+          const g = String(r.data[ss.sortCol] || 'بدون گروه');
+          if (!groups.has(g)) groups.set(g, []);
+          groups.get(g).push(r);
+        });
+
+        if (groups.size === 0) {
+          document.getElementById('wsGroupedViewWrap').innerHTML = `<div class="p-8 text-center text-slate-400 font-bold text-sm">موردی یافت نشد</div>`;
+          return;
+        }
+
+        let gHtml = '';
+        groups.forEach((items, gName) => {
+          const gScanned = items.filter((x) => x._scanned).length;
+          const gPct = Math.round((gScanned / items.length) * 100);
+          const isCollapsed = !!collapsedGroups[gName];
+          const safeKey = escapeHtml(gName).replace(/'/g, "\\'");
+          gHtml += `
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-50/60 dark:bg-slate-800/40">
+              <button type="button" onclick="toggleGroupCollapse('${safeKey}')" class="w-full px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-xs font-black text-indigo-600 dark:text-indigo-400">${isCollapsed ? '◀' : '▼'}</span>
+                  <span class="font-extrabold text-sm">${escapeHtml(gName)}</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">${toPersianDigits(gScanned)} از ${toPersianDigits(items.length)} اسکن‌شده</span>
+                  <div class="w-20 h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden hidden sm:block">
+                    <div class="h-full bg-emerald-500 rounded-full" style="width:${gPct}%"></div>
+                  </div>
+                </div>
+              </button>
+              ${isCollapsed ? '' : `
+                <div class="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                  ${items.map((r) => `
+                    <div class="px-4 py-2.5 flex items-center justify-between gap-2 text-xs ${r._scanned ? 'bg-emerald-50/70 dark:bg-emerald-950/30 font-bold' : ''}">
+                      <div class="flex items-center gap-3">
+                        <button onclick="toggleRowManually('${r._id}')" class="w-7 h-7 rounded-xl inline-flex items-center justify-center shrink-0 ${r._scanned ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-400'}">✓</button>
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                          <span class="font-mono font-extrabold">${escapeHtml(r.data[activeProject.barcodeCol] || '-')}</span>
+                          ${cols.slice(1).map((c) => `<span>${escapeHtml(r.data[c] || '-')}</span>`).join('<span class="text-slate-300">•</span>')}
+                        </div>
+                      </div>
+                      ${r._isDuplicate ? '<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 text-[10px] font-bold">تکراری</span>' : ''}
+                    </div>`).join('')}
+                </div>`}
+            </div>`;
+        });
+        document.getElementById('wsGroupedViewWrap').innerHTML = gHtml;
+        return;
+      }
+
+      // نمای جدول ساده
+      document.getElementById('wsTableHead').innerHTML = `
+        <tr>
+          <th class="p-3 w-12 text-center">ثبت</th>
+          ${cols.map((c) => `<th class="p-3 whitespace-nowrap">${escapeHtml(c)}</th>`).join('')}
+        </tr>`;
+
+      const sliced = list.slice(0, 250);
+      if (sliced.length === 0) {
+        document.getElementById('wsTableBody').innerHTML = `<tr><td colspan="${cols.length + 1}" class="p-8 text-center text-slate-400 font-bold">موردی یافت نشد</td></tr>`;
+        return;
+      }
+
+      document.getElementById('wsTableBody').innerHTML = sliced.map((r) => `
+        <tr class="${r._scanned ? 'bg-emerald-50/80 dark:bg-emerald-950/30 font-bold' : ''} hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+          <td class="p-2.5 text-center">
+            <button onclick="toggleRowManually('${r._id}')" class="w-8 h-8 rounded-xl inline-flex items-center justify-center ${r._scanned ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-400'}">✓</button>
+          </td>
+          ${cols.map((c, idx) => `<td class="p-3 whitespace-nowrap ${idx === 0 ? 'font-mono font-extrabold' : ''}">${escapeHtml(r.data[c] || '-')}</td>`).join('')}
+        </tr>`).join('');
+    }
+
+    /*************************************************************************
+     * بخش ۸: اسکنر دوربین هوشمند (بدون خطای کنسول + زوم تا ۵x + عکس پشتیبان)
+     *************************************************************************/
+    async function initDecodeEngines() {
+      if ('BarcodeDetector' in window && !nativeDetector) {
+        try {
+          const formats = await window.BarcodeDetector.getSupportedFormats();
+          if (formats && formats.length > 0) nativeDetector = new window.BarcodeDetector({ formats });
+        } catch (e) { nativeDetector = null; }
+      }
+      if (window.ZXing && !zxingReader) {
+        try {
+          const hints = new Map();
+          hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+          hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+            ZXing.BarcodeFormat.CODE_128, ZXing.BarcodeFormat.CODE_39, ZXing.BarcodeFormat.EAN_13,
+            ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.ITF, ZXing.BarcodeFormat.QR_CODE
+          ]);
+          zxingReader = new ZXing.MultiFormatReader();
+          zxingReader.setHints(hints);
+        } catch (e) { zxingReader = null; }
+      }
+    }
+
+    function showCameraPermissionGuide(reason) {
+      const statusEl = document.getElementById('cameraStatusText');
+      const helpBox = document.getElementById('cameraHelpBox');
+      document.getElementById('btnQuickPhotoScan').classList.remove('hidden');
+      document.getElementById('btnStartCamera').textContent = 'تلاش مجدد دوربین';
+      const inIframe = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+
+      helpBox.classList.remove('hidden');
+      if (reason === 'denied') {
+        statusEl.textContent = 'دسترسی دوربین زنده در این پنجره مسدود است.';
+        helpBox.innerHTML = inIframe
+          ? '<div>محیط پیش‌نمایش (Preview) اجازه دوربین زنده نمی‌دهد. همین الان از <b>«اسکن از عکس دوربین»</b> استفاده کنید یا فایل HTML را مستقیم در مرورگر باز کنید.</div>'
+          : '<div>روی آیکون قفل نوار آدرس بزنید، مجوز <b>دوربین (Camera)</b> را مجاز کنید یا از <b>«اسکن از عکس دوربین»</b> استفاده کنید.</div>';
+      } else if (reason === 'notfound') {
+        statusEl.textContent = 'دوربینی روی این دستگاه پیدا نشد.';
+        helpBox.innerHTML = '<div>می‌توانید از تب <b>بارکدخوان / دستی</b> یا <b>اسکن از عکس</b> استفاده کنید.</div>';
+      } else {
+        statusEl.textContent = 'دوربین زنده در این آدرس در دسترس نیست.';
+        helpBox.innerHTML = '<div>دوربین زنده روی موبایل نیاز به HTTPS دارد؛ اما دکمه <b>«اسکن از عکس دوربین»</b> همین الان کار می‌کند.</div>';
+      }
+    }
+
+    async function requestCameraStreamWithFallback(deviceId) {
+      const list = deviceId
+        ? [
+            { video: { deviceId: { exact: deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
+            { video: { deviceId: { exact: deviceId } }, audio: false }
+          ]
+        : [
+            { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
+            { video: { facingMode: 'environment' }, audio: false },
+            { video: true, audio: false }
+          ];
+      let lastErr = null;
+      for (const c of list) {
+        try { return await navigator.mediaDevices.getUserMedia(c); }
+        catch (err) {
+          lastErr = err;
+          if (err && ['NotAllowedError', 'PermissionDeniedError', 'SecurityError', 'NotFoundError', 'NotReadableError'].includes(err.name)) throw err;
+        }
+      }
+      throw lastErr;
+    }
+
+    async function startSmartCamera(deviceId = null) {
+      stopSmartCamera();
+      await initDecodeEngines();
+      document.getElementById('cameraHelpBox').classList.add('hidden');
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showCameraPermissionGuide('insecure');
+        return;
+      }
+
+      if (navigator.permissions && typeof navigator.permissions.query === 'function') {
+        try {
+          const perm = await navigator.permissions.query({ name: 'camera' });
+          if (perm && perm.state === 'denied') { showCameraPermissionGuide('denied'); return; }
+        } catch (e) {}
+      }
+
+      try {
+        document.getElementById('cameraStatusText').textContent = 'در حال اتصال به دوربین...';
+        cameraStream = await requestCameraStreamWithFallback(deviceId);
+        const video = document.getElementById('cameraVideo');
+        video.srcObject = cameraStream;
+        try { await video.play(); } catch (e) {}
+
+        try {
+          const devs = await navigator.mediaDevices.enumerateDevices();
+          availableVideoDevices = devs.filter((d) => d.kind === 'videoinput');
+        } catch (e) {}
+
+        const track = cameraStream.getVideoTracks()[0];
+        currentCameraDeviceId = track.getSettings().deviceId || deviceId;
+        nativeZoomSupported = false;
+        const slider = document.getElementById('cameraZoomSlider');
+        if (track && typeof track.getCapabilities === 'function') {
+          const caps = track.getCapabilities();
+          const adv = [];
+          if (caps.focusMode && caps.focusMode.includes('continuous')) adv.push({ focusMode: 'continuous' });
+          if (caps.zoom) {
+            nativeZoomSupported = true;
+            slider.min = caps.zoom.min || 1;
+            slider.max = Math.min(caps.zoom.max || 5, 5);
+            slider.step = caps.zoom.step || 0.1;
+            currentZoomValue = Math.min(1.5, parseFloat(slider.max));
+            slider.value = currentZoomValue;
+            adv.push({ zoom: currentZoomValue });
+          } else {
+            slider.min = 1; slider.max = 5; slider.step = 0.1; slider.value = 1; currentZoomValue = 1;
+          }
+          if (adv.length) { try { await track.applyConstraints({ advanced: adv }); } catch (e) {} }
+        }
+
+        document.getElementById('cameraZoomBadge').textContent = `${Number(currentZoomValue).toFixed(1)}x`;
+        document.getElementById('cameraEngineBadge').textContent = nativeDetector ? 'موتور سخت‌افزاری سریع' : 'موتور دقیق ZXing';
+        document.getElementById('cameraPlaceholder').classList.add('hidden');
+        document.getElementById('cameraOverlay').classList.remove('hidden');
+        document.getElementById('cameraControls').classList.remove('hidden');
+        cameraRunning = true;
+        scheduleCameraDecode();
+      } catch (err) {
+        const n = err && err.name ? err.name : '';
+        if (n === 'NotAllowedError' || n === 'PermissionDeniedError' || n === 'SecurityError') showCameraPermissionGuide('denied');
+        else if (n === 'NotFoundError') showCameraPermissionGuide('notfound');
+        else showCameraPermissionGuide('insecure');
+      }
+    }
+
+    function stopSmartCamera() {
+      cameraRunning = false;
+      if (cameraDecodeTimer) { clearTimeout(cameraDecodeTimer); cameraDecodeTimer = null; }
+      if (cameraStream) { cameraStream.getTracks().forEach((t) => t.stop()); cameraStream = null; }
+      torchEnabled = false;
+      const v = document.getElementById('cameraVideo');
+      if (v) { v.srcObject = null; v.style.transform = ''; }
+      document.getElementById('cameraOverlay').classList.add('hidden');
+      document.getElementById('cameraControls').classList.add('hidden');
+      document.getElementById('cameraPlaceholder').classList.remove('hidden');
+    }
+
+    async function setCameraZoom(val) {
+      const slider = document.getElementById('cameraZoomSlider');
+      const clamped = Math.max(parseFloat(slider.min), Math.min(parseFloat(slider.max), val));
+      slider.value = clamped;
+      currentZoomValue = clamped;
+      document.getElementById('cameraZoomBadge').textContent = `${clamped.toFixed(1)}x`;
+      const video = document.getElementById('cameraVideo');
+      if (cameraStream && nativeZoomSupported) {
+        try { await cameraStream.getVideoTracks()[0].applyConstraints({ advanced: [{ zoom: clamped }] }); video.style.transform = ''; return; } catch (e) {}
+      }
+      video.style.transform = `scale(${clamped})`;
+    }
+
+    async function toggleTorch() {
+      if (!cameraStream) return;
+      try {
+        torchEnabled = !torchEnabled;
+        await cameraStream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: torchEnabled }] });
+        showToast(torchEnabled ? 'چراغ‌قوه روشن شد' : 'چراغ‌قوه خاموش شد', 'info');
+      } catch (e) { torchEnabled = false; showToast('چراغ‌قوه در این دوربین پشتیبانی نمی‌شود', 'warning'); }
+    }
+
+    async function switchCameraDevice() {
+      if (availableVideoDevices.length < 2) { showToast('دوربین دیگری یافت نشد', 'info'); return; }
+      const idx = availableVideoDevices.findIndex((d) => d.deviceId === currentCameraDeviceId);
+      await startSmartCamera(availableVideoDevices[(idx + 1) % availableVideoDevices.length].deviceId);
+    }
+
+    function scheduleCameraDecode() {
+      if (!cameraRunning) return;
+      cameraDecodeTimer = setTimeout(async () => {
+        await decodeCameraFrame();
+        scheduleCameraDecode();
+      }, nativeDetector ? 110 : 170);
+    }
+
+    function decodeCanvasWithZXing(canvas) {
+      if (!zxingReader || !window.ZXing) return null;
+      try {
+        const lum = new ZXing.HTMLCanvasElementLuminanceSource(canvas);
+        const bmp = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(lum));
+        const res = zxingReader.decode(bmp);
+        return res ? res.getText() : null;
+      } catch (e) { return null; }
+    }
+
+    async function decodeCameraFrame() {
+      const video = document.getElementById('cameraVideo');
+      if (!video || video.readyState < 2 || !video.videoWidth) return;
+      const canvas = document.getElementById('cameraCanvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      scanFrameCounter++;
+      let code = null;
+
+      if (nativeDetector) {
+        try {
+          const res = await nativeDetector.detect(video);
+          if (res && res.length) code = res[0].rawValue;
+        } catch (e) {}
+      }
+
+      if (!code) {
+        const z = nativeZoomSupported ? 1 : Math.max(1, currentZoomValue);
+        const ratio = scanFrameCounter % 3 === 0 ? 0.9 : (0.65 / Math.min(z, 2.5));
+        const cw = Math.max(240, Math.floor(video.videoWidth * ratio));
+        const ch = Math.max(180, Math.floor(video.videoHeight * ratio));
+        const sx = Math.floor((video.videoWidth - cw) / 2);
+        const sy = Math.floor((video.videoHeight - ch) / 2);
+        canvas.width = Math.min(960, cw);
+        canvas.height = Math.floor(canvas.width * (ch / cw));
+        ctx.drawImage(video, sx, sy, cw, ch, 0, 0, canvas.width, canvas.height);
+        if (nativeDetector) {
+          try { const res = await nativeDetector.detect(canvas); if (res && res.length) code = res[0].rawValue; } catch (e) {}
+        }
+        if (!code) code = decodeCanvasWithZXing(canvas);
+      }
+
+      if (code) {
+        const now = Date.now();
+        if (code === lastCameraCode && now - lastCameraTime < 2000) return;
+        lastCameraCode = code; lastCameraTime = now;
+        await processScannedBarcode(code);
+      }
+    }
+
+    async function scanBarcodeFromPhoto(event) {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      await initDecodeEngines();
+      showToast('در حال خواندن بارکد از عکس...', 'info');
+      try {
+        const img = await createImageBitmap(file);
+        const canvas = document.getElementById('cameraCanvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        let found = null;
+        if (nativeDetector) {
+          try { const res = await nativeDetector.detect(img); if (res && res.length) found = res[0].rawValue; } catch (e) {}
+        }
+        for (const ratio of [1, 0.65, 0.45]) {
+          if (found) break;
+          const cw = Math.floor(img.width * ratio), ch = Math.floor(img.height * ratio);
+          canvas.width = Math.min(1300, cw); canvas.height = Math.floor(canvas.width * (ch / cw));
+          ctx.drawImage(img, Math.floor((img.width - cw) / 2), Math.floor((img.height - ch) / 2), cw, ch, 0, 0, canvas.width, canvas.height);
+          found = decodeCanvasWithZXing(canvas);
+        }
+        if (found) await processScannedBarcode(found);
+        else { playBeep('error'); showToast('بارکد در این عکس تشخیص داده نشد.', 'warning'); }
+      } catch (e) { showToast('خطا در خواندن عکس', 'error'); }
+    }
+
+    /*************************************************************************
+     * بخش ۹: موتور خروجی هم‌فرمت دقیق (.xlsx با ExcelJS، .docx با JSZip، .csv)
+     *************************************************************************/
+    function getExtraExportCols(headers, es) {
+      const extra = [];
+      if (es.statusEnable && es.statusColName && !headers.includes(es.statusColName)) extra.push(es.statusColName);
+      if (es.addTimeCol && !headers.includes('تاریخ و ساعت اسکن')) extra.push('تاریخ و ساعت اسکن');
+      if (es.addCountCol && !headers.includes('تعداد دفعات اسکن')) extra.push('تعداد دفعات اسکن');
+      (es.customRules || []).forEach((cr) => {
+        if (cr.setCol && !headers.includes(cr.setCol) && !extra.includes(cr.setCol)) extra.push(cr.setCol);
+      });
+      return extra;
+    }
+
+    function buildExportRowData(rowObj, headers, es) {
+      const values = { ...rowObj.data };
+      if (es.statusEnable && es.statusColName) {
+        values[es.statusColName] = rowObj._scanned ? es.statusScannedText : es.statusUnscannedText;
+      }
+      if (es.addTimeCol) values['تاریخ و ساعت اسکن'] = rowObj._scanTime || '';
+      if (es.addCountCol) values['تعداد دفعات اسکن'] = rowObj._scanCount || 0;
+
+      let bgHex = '';
+      if (rowObj._scanned && es.highlightEnable) {
+        bgHex = (rowObj._isDuplicate && es.dupColorEnable) ? es.dupColor : es.highlightColor;
+      }
+      const isBold = rowObj._scanned && es.boldEnable;
+
+      // اعمال قوانین شرطی سفارشی
+      (es.customRules || []).forEach((cr) => {
+        if (!cr.ifCol || cr.ifVal === '') return;
+        const cellVal = toEnglishDigits(String(values[cr.ifCol] || '')).trim();
+        const targetVal = toEnglishDigits(String(cr.ifVal)).trim();
+        if (cellVal === targetVal) {
+          if (cr.color) bgHex = cr.color;
+          if (cr.setCol) values[cr.setCol] = cr.setVal;
+        }
+      });
+
+      return { values, bgHex, isBold };
+    }
+
+    function getPreparedExportRows(es) {
+      let rows = [...activeProject.rows];
+      if (es.rowFilter === 'scanned') rows = rows.filter((r) => r._scanned);
+      if (es.rowFilter === 'unscanned') rows = rows.filter((r) => !r._scanned);
+
+      if (es.sortMode === 'column' && es.sortCol && es.sortCol !== '__original__') {
+        if (es.sortCol === '__scanTime__') {
+          rows.sort((a, b) => (b._lastScannedAt || 0) - (a._lastScannedAt || 0));
+        } else {
+          rows.sort((a, b) => String(a.data[es.sortCol] || '').localeCompare(String(b.data[es.sortCol] || ''), 'fa', { numeric: true }));
+        }
+      }
+      return rows;
+    }
+
+    function openExportConfirmModal() {
+      const es = activeProject.exportSettings;
+      const fmt = es.format === 'same' ? (activeProject.fileType || 'xlsx') : es.format;
+      const sheetLabels = {
+        single: 'همه ردیف‌ها در یک برگه',
+        split_status: 'دو برگه جدا (اسکن‌شده‌ها و اسکن‌نشده‌ها)',
+        split_group: `هر گروه در یک برگه جداگانه (${es.excelGroupCol || '-'})`
+      };
+      const filterLabels = { all: 'همه ردیف‌ها', scanned: 'فقط اسکن‌شده‌ها', unscanned: 'فقط اسکن‌نشده‌ها' };
+
+      document.getElementById('exportSummaryBox').innerHTML = `
+        <div><strong>فرمت خروجی:</strong> <span class="uppercase font-mono font-black">${fmt}</span></div>
+        <div><strong>ردیف‌های انتخابی:</strong> ${filterLabels[es.rowFilter] || 'همه'}</div>
+        <div><strong>ترتیب فایل خروجی:</strong> ${es.sortMode === 'column' ? `مرتب بر اساس «${escapeHtml(es.sortCol)}»` : 'حفظ دقیق ترتیب فایل اصلی'}</div>
+        ${fmt === 'xlsx' ? `<div><strong>چیدمان برگه‌ها:</strong> ${sheetLabels[es.excelSheetMode] || sheetLabels.single}</div>` : ''}
+        <div><strong>رنگ ردیف اسکن‌شده:</strong> ${es.highlightEnable ? `<span class="inline-block w-4 h-4 rounded align-middle border border-slate-400" style="background:${es.highlightColor}"></span> فعال` : 'غیرفعال'}</div>
+      `;
+      document.getElementById('exportModal').classList.remove('hidden');
+    }
+
+    function closeExportModal() {
+      document.getElementById('exportModal').classList.add('hidden');
+    }
+
+    function triggerDownloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 250);
+    }
+
+    async function executeExport() {
+      const es = activeProject.exportSettings;
+      const fmt = es.format === 'same' ? (activeProject.fileType || 'xlsx') : es.format;
+      const base = (activeProject.name || 'خروجی').replace(/[\\/:*?"<>|]/g, '-');
+      try {
+        showToast('در حال ساخت فایل خروجی...', 'info');
+        if (fmt === 'xlsx') await exportToExcel(base + '-نهایی.xlsx', es);
+        else if (fmt === 'docx') await exportToWord(base + '-نهایی.docx', es);
+        else exportToCsv(base + '-نهایی.csv', es);
+        closeExportModal();
+        showToast('فایل نهایی با موفقیت دانلود شد ✓', 'success');
+      } catch (err) {
+        showToast('خطا در تولید فایل خروجی: ' + err.message, 'error');
+      }
+    }
+
+    async function exportToExcel(filename, es) {
+      const headers = activeProject.headers;
+      const extraCols = getExtraExportCols(headers, es);
+      const allCols = [...headers, ...extraCols];
+      const rows = getPreparedExportRows(es);
+      const wb = new ExcelJS.Workbook();
+
+      const addStyledSheet = (title, list) => {
+        const cleanTitle = String(title || 'گزارش').replace(/[\\/*?:[\]]/g, '-').slice(0, 31) || 'برگه';
+        const ws = wb.addWorksheet(cleanTitle, { views: [{ rightToLeft: true }] });
+        const hRow = ws.addRow(allCols);
+        hRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+        hRow.eachCell((cell) => { cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4F46E5' } }; });
+
+        list.forEach((r) => {
+          const computed = buildExportRowData(r, headers, es);
+          const added = ws.addRow(allCols.map((c) => computed.values[c] !== undefined ? computed.values[c] : ''));
+          if (computed.bgHex || computed.isBold) {
+            const argb = computed.bgHex ? 'FF' + computed.bgHex.replace('#', '').toUpperCase() : null;
+            for (let i = 1; i <= allCols.length; i++) {
+              const cell = added.getCell(i);
+              if (argb) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb } };
+              if (computed.isBold) cell.font = { bold: true };
+            }
+          }
+        });
+        ws.columns.forEach((c) => { c.width = 20; });
+      };
+
+      if (es.excelSheetMode === 'split_status') {
+        addStyledSheet('اسکن‌شده‌ها', rows.filter((r) => r._scanned));
+        addStyledSheet('اسکن‌نشده‌ها', rows.filter((r) => !r._scanned));
+      } else if (es.excelSheetMode === 'split_group' && es.excelGroupCol) {
+        const map = new Map();
+        rows.forEach((r) => {
+          const g = String(r.data[es.excelGroupCol] || 'بدون گروه');
+          if (!map.has(g)) map.set(g, []);
+          map.get(g).push(r);
+        });
+        map.forEach((list, gName) => addStyledSheet(gName, list));
+      } else {
+        addStyledSheet(activeProject.sheetName || 'گزارش نهایی', rows);
+      }
+
+      const buf = await wb.xlsx.writeBuffer();
+      triggerDownloadBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), filename);
+    }
+
+    async function exportToWord(filename, es) {
+      if (!activeProject.originalBuffer || activeProject.fileType !== 'docx') {
+        throw new Error('خروجی ورد زمانی فعال است که فایل ورودی ورد (.docx) باشد.');
+      }
+      const zip = await JSZip.loadAsync(activeProject.originalBuffer);
+      const xmlDoc = new DOMParser().parseFromString(await zip.file('word/document.xml').async('string'), 'application/xml');
+      const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+      const tables = Array.from(xmlDoc.getElementsByTagNameNS(W_NS, 'tbl'));
+      const tbl = tables[activeProject.tableIndex || 0];
+      if (!tbl) throw new Error('جدولی در فایل ورد پیدا نشد');
+
+      const applyShd = (props, hex) => {
+        let shd = Array.from(props.children).find((el) => el.localName === 'shd');
+        if (!shd) { shd = xmlDoc.createElementNS(W_NS, 'w:shd'); props.appendChild(shd); }
+        shd.setAttributeNS(W_NS, 'w:val', 'clear');
+        shd.setAttributeNS(W_NS, 'w:color', 'auto');
+        shd.setAttributeNS(W_NS, 'w:fill', hex.replace('#', '').toUpperCase());
+      };
+
+      const makeBold = (node) => {
+        Array.from(node.getElementsByTagNameNS(W_NS, 'r')).forEach((r) => {
+          let rPr = Array.from(r.children).find((el) => el.localName === 'rPr');
+          if (!rPr) { rPr = xmlDoc.createElementNS(W_NS, 'w:rPr'); r.insertBefore(rPr, r.firstChild); }
+          if (!Array.from(rPr.children).some((el) => el.localName === 'b')) rPr.appendChild(xmlDoc.createElementNS(W_NS, 'w:b'));
+          if (!Array.from(rPr.children).some((el) => el.localName === 'bCs')) rPr.appendChild(xmlDoc.createElementNS(W_NS, 'w:bCs'));
+        });
+      };
+
+      const createCell = (txt) => {
+        const tc = xmlDoc.createElementNS(W_NS, 'w:tc');
+        tc.appendChild(xmlDoc.createElementNS(W_NS, 'w:tcPr'));
+        const p = xmlDoc.createElementNS(W_NS, 'w:p');
+        const r = xmlDoc.createElementNS(W_NS, 'w:r');
+        const t = xmlDoc.createElementNS(W_NS, 'w:t');
+        t.textContent = txt || '';
+        r.appendChild(t); p.appendChild(r); tc.appendChild(p);
+        return tc;
+      };
+
+      const trs = Array.from(tbl.children).filter((el) => el.localName === 'tr');
+      const extraCols = getExtraExportCols(activeProject.headers, es);
+      if (extraCols.length > 0 && trs.length > 0) {
+        extraCols.forEach((col) => trs[0].appendChild(createCell(col)));
+      }
+
+      activeProject.rows.forEach((r) => {
+        if (r._origRowNumber < 0 || !trs[r._origRowNumber]) return;
+        const tr = trs[r._origRowNumber];
+        const computed = buildExportRowData(r, activeProject.headers, es);
+        extraCols.forEach((col) => tr.appendChild(createCell(String(computed.values[col] || ''))));
+        if (computed.bgHex || computed.isBold) {
+          Array.from(tr.children).filter((el) => el.localName === 'tc').forEach((tc) => {
+            if (computed.bgHex) {
+              let tcPr = Array.from(tc.children).find((el) => el.localName === 'tcPr');
+              if (!tcPr) { tcPr = xmlDoc.createElementNS(W_NS, 'w:tcPr'); tc.insertBefore(tcPr, tc.firstChild); }
+              applyShd(tcPr, computed.bgHex);
+            }
+            if (computed.isBold) makeBold(tc);
+          });
+        }
+      });
+
+      zip.file('word/document.xml', new XMLSerializer().serializeToString(xmlDoc));
+      const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+      triggerDownloadBlob(blob, filename);
+    }
+
+    function exportToCsv(filename, es) {
+      const headers = activeProject.headers;
+      const extraCols = getExtraExportCols(headers, es);
+      const allCols = [...headers, ...extraCols];
+      const rows = getPreparedExportRows(es);
+      const esc = (v) => { const s = String(v === undefined || v === null ? '' : v); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+      const lines = [allCols.map(esc).join(',')];
+      rows.forEach((r) => {
+        const computed = buildExportRowData(r, headers, es);
+        lines.push(allCols.map((c) => esc(computed.values[c])).join(','));
+      });
+      triggerDownloadBlob(new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' }), filename);
+    }
+
+    /*************************************************************************
+     * بخش ۱۰: پشتیبان‌گیری JSON (انتقال بین گوشی و ویندوز)
+     *************************************************************************/
+    function bufToB64(buf) {
+      if (!buf) return null;
+      const bytes = new Uint8Array(buf); let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return btoa(bin);
+    }
+    function b64ToBuf(b64) {
+      if (!b64) return null;
+      const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes.buffer;
+    }
+
+    function exportProjectBackup(id) {
+      const p = (activeProject && activeProject.id === id) ? activeProject : projectsList.find((x) => x.id === id);
+      if (!p) return;
+      const payload = { ...p, originalBuffer: null, originalBufferB64: bufToB64(p.originalBuffer) };
+      triggerDownloadBlob(new Blob([JSON.stringify(payload)], { type: 'application/json' }), `backup-${p.name.replace(/[\\/:*?"<>|]/g, '-')}.json`);
+      showToast('فایل پشتیبان دانلود شد ✓', 'success');
+    }
+
+    async function importProjectBackup(event) {
+      const file = event.target.files[0]; event.target.value = '';
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (!data || !data.rows || !data.barcodeCol) throw new Error();
+        data.originalBuffer = b64ToBuf(data.originalBufferB64);
+        delete data.originalBufferB64;
+        data.id = 'proj_' + Date.now();
+        await dbSaveProject(data);
+        await refreshProjectsList();
+        showToast(`پروژه «${data.name}» بازیابی شد ✓`, 'success');
+      } catch (e) { showToast('فایل پشتیبان معتبر نیست', 'error'); }
+    }
+
+    /*************************************************************************
+     * بخش ۱۱: کادر مخفی ویرایشگر کد سیستم (Ctrl+M / ۵ ضربه در موبایل)
+     *************************************************************************/
+    async function openCodeEditor() {
+      const saved = await dbGetSystemKey('custom_html_code');
+      document.getElementById('codeEditorTextarea').value = saved || INITIAL_HTML_SNAPSHOT;
+      document.getElementById('codeEditorModal').classList.remove('hidden');
+    }
+
+    function closeCodeEditor() {
+      document.getElementById('codeEditorModal').classList.add('hidden');
+    }
+
+    async function applyLiveCodeChanges() {
+      const edited = document.getElementById('codeEditorTextarea').value.trim();
+      if (!edited.includes('<!DOCTYPE html>') || !edited.includes('</html>')) {
+        showToast('کد HTML ناقص است.', 'error'); return;
+      }
+      await dbSetSystemKey('custom_html_code', edited);
+      showToast('تغییرات ذخیره شد! در حال اجرای نسخه جدید...', 'success');
+      setTimeout(() => {
+        window.__CUSTOM_BOOTED__ = true;
+        document.open(); document.write(edited); document.close();
+      }, 350);
+    }
+
+    function downloadModifiedHtml() {
+      const edited = document.getElementById('codeEditorTextarea').value;
+      triggerDownloadBlob(new Blob([edited], { type: 'text/html;charset=utf-8' }), 'barcode-yar-custom.html');
+      showToast('فایل HTML جدید دانلود شد ✓', 'success');
+    }
+
+    async function resetFactoryCode() {
+      const ok = await showConfirm('بازگشت به نسخه اولیه', 'تغییرات کد پاک می‌شود ولی تمام پروژه‌ها و بارکدهای شما سالم می‌مانند.');
+      if (!ok) return;
+      await dbDeleteSystemKey('custom_html_code');
+      window.location.reload();
+    }
+
+    /*************************************************************************
+     * بخش ۱۲: میانبرها (Ctrl+S، Ctrl+M، بارکدخوان HID) و ۵ ضربه موبایل
+     *************************************************************************/
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') {
+        e.preventDefault();
+        if (activeProject) manualSave(true);
+        else showToast('تغییرات با موفقیت ذخیره شد ✓', 'success');
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.code === 'KeyM') {
+        e.preventDefault();
+        const modal = document.getElementById('codeEditorModal');
+        if (modal.classList.contains('hidden')) openCodeEditor();
+        else closeCodeEditor();
+        return;
+      }
+      if (e.key === 'Escape') { closeExportModal(); closeCodeEditor(); return; }
+
+      // شنونده سراسری بارکدخوان فیزیکی
+      if (currentView !== 'workspace' || currentScanMode !== 'hardware') return;
+      if (!document.getElementById('codeEditorModal').classList.contains('hidden')) return;
+      const tag = (document.activeElement && document.activeElement.tagName || '').toUpperCase();
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+
+      const now = Date.now();
+      if (now - hidLastTime > 120) hidBuffer = '';
+      hidLastTime = now;
+
+      if (e.key === 'Enter') {
+        if (hidBuffer.length >= 2) {
+          e.preventDefault();
+          const code = hidBuffer; hidBuffer = '';
+          processScannedBarcode(code);
+        }
+        return;
+      }
+
+      let ch = '';
+      if (e.code && e.code.startsWith('Digit')) ch = e.code.replace('Digit', '');
+      else if (e.code && e.code.startsWith('Numpad') && e.code.length === 7) ch = e.code.replace('Numpad', '');
+      else if (e.code && e.code.startsWith('Key')) ch = e.shiftKey ? e.code.replace('Key', '') : e.code.replace('Key', '').toLowerCase();
+      else if (e.key && e.key.length === 1) ch = toEnglishDigits(e.key);
+      if (ch) hidBuffer += ch;
+    });
+
+    document.addEventListener('pointerup', (e) => {
+      if (!document.getElementById('codeEditorModal').classList.contains('hidden')) return;
+      const tag = (e.target && e.target.tagName || '').toUpperCase();
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const now = Date.now();
+      tapTimestamps = tapTimestamps.filter((t) => now - t < 1500);
+      tapTimestamps.push(now);
+      if (tapTimestamps.length >= 5) {
+        tapTimestamps = [];
+        openCodeEditor();
+      }
+    });
+
+    /*************************************************************************
+     * بخش ۱۳: راه‌اندازی اولیه
+     *************************************************************************/
+    window.addEventListener('load', async () => {
+      try {
+        if (localStorage.getItem('BARCODE_YAR_THEME') === 'dark') {
+          document.documentElement.classList.add('dark');
+          document.getElementById('themeIconSun').classList.remove('hidden');
+          document.getElementById('themeIconMoon').classList.add('hidden');
+        }
+        await initDatabase();
+        if (!window.__CUSTOM_BOOTED__) {
+          const customHtml = await dbGetSystemKey('custom_html_code');
+          if (customHtml && customHtml.trim().startsWith('<!DOCTYPE html>')) {
+            window.__CUSTOM_BOOTED__ = true;
+            document.open(); document.write(customHtml); document.close();
+            return;
+          }
+        }
+        await refreshProjectsList();
+        switchView('home');
+      } catch (err) {
+        showToast('خطا در راه‌اندازی حافظه مرورگر', 'error');
+      }
+    });
+  </script>
+</body>
+</html>
